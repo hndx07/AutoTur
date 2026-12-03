@@ -13,7 +13,7 @@
   },
   // D1: database utama CMS + Better Auth. Buat dengan `wrangler d1 create ototechpedia`, lalu isi database_id.
   "d1_databases": [
-    { "binding": "DB", "database_name": "ototechpedia", "database_id": "GANTI_DENGAN_DATABASE_ID", "migrations_dir": "db/migrations" }
+    { "binding": "DB", "database_name": "ototechpedia", "database_id": "ccfd6e1c-e3cc-467c-b3c3-576298537d10", "migrations_dir": "db/migrations" }
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ototechpedia-media" }],
   // Cloudflare Images (binding): AVIF/WebP responsif (?w=…). Tanpa binding = berkas asli.
