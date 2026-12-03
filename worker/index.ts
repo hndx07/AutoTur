@@ -13,6 +13,10 @@ export type { Env };
 const ADMIN_BASE = '/ruang-editor';
 
 const SECURITY_TXT = (origin: string) => `Contact: ${origin}/kontak/\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: id, en\nCanonical: ${origin}/.well-known/security.txt\n`;
+const publicOrigin = (req: Request, env: Env) => {
+  const requestOrigin = new URL(req.url).origin;
+  return requestOrigin.endsWith('.workers.dev') ? requestOrigin : new URL(env.SITE_URL).origin;
+};
 
 async function adminShell(req: Request, env: Env): Promise<Response> {
   // SPA admin disajikan dari aset statis (dist/ruang-editor/). Tidak ditautkan dari mana pun di halaman publik.
@@ -44,7 +48,7 @@ const handler = {
         return previewPage(env, req, pathname.slice(11).replace(/\/$/, ''));
       }
       if (pathname.startsWith('/media/') && (req.method === 'GET' || req.method === 'HEAD')) return serveMedia(req, env, ctx, pathname.slice(7));
-      if (pathname === '/.well-known/security.txt') return new Response(SECURITY_TXT(new URL(env.SITE_URL).origin), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
+      if (pathname === '/.well-known/security.txt') return new Response(SECURITY_TXT(publicOrigin(req, env)), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
 
       const pg = await pages(req, env, ctx, pathname);
       if (pg) return pg;
