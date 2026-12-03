@@ -1,0 +1,166 @@
+// Router halaman publik (SSR): beranda, kategori, artikel, tag, pencarian, halaman informasi, sitemap, feed, robots, redirect, 404.
+import type { Env } from './env';
+import type { Category, Settings } from '../shared/types';
+import { esc, fmtDate, fmtDateShort, excerptOf, SLUG_RE } from '../shared/text';
+import { renderMarkdown } from '../shared/markdown';
+import { articleById, articleLive, countLive, featured, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
+import { card, img, layout, pager, socialLinks, type Ctx, type Page } from './render';
+import { infoPage, INFO_PATHS } from './infoPages';
+import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } from './sitemap';
+import { clientIp, overLimit } from './util';
+
+const PER = 12;
+const pageNo = (u: URL) => { const n = Math.floor(Number(u.searchParams.get('page'))); return n >= 1 ? Math.min(n, 10000) : 1; };
+const withPage = (base: string, p: number) => (p > 1 ? `${base}?page=${p}` : base);
+const SAFETY = 'Pekerjaan pada kendaraan berisiko: mesin panas, bahan bakar, aki, dan komponen bergerak dapat menyebabkan cedera. Pastikan kendaraan terparkir aman dan mesin mati, gunakan perlengkapan pelindung, dan serahkan pekerjaan yang di luar kemampuan Anda kepada bengkel resmi atau mekanik berpengalaman.';
+const PRICE_NOTE = 'Harga dapat berubah sewaktu-waktu dan berbeda antarwilayah. Periksa tanggal pembaruan artikel dan konfirmasi ke dealer atau penjual resmi sebelum membeli.';
+
+const orgLd = (c: Ctx) => {
+  const sameAs = socialLinks(c.settings).map(x => x.url);
+  return { '@type': 'Organization', '@id': `${c.origin}/#organization`, name: c.settings.site_name || 'Ototechpedia', url: c.origin + '/',
+    logo: { '@type': 'ImageObject', url: `${c.origin}/logo-512.png`, width: 512, height: 512 }, ...(sameAs.length ? { sameAs } : {}) };
+};
+const crumbs = (c: Ctx, items: [string, string][]) => ({ '@type': 'BreadcrumbList', itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: c.origin + path })) });
+const crumbHtml = (items: [string, string?][]) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map(([n, h]) => `<li>${h ? `<a href="${esc(h)}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`}</li>`).join('')}</ol></nav>`;
+
+// ---------- Beranda ----------
+async function home(c: Ctx, url: URL): Promise<Page> {
+  const page = pageNo(url), s = c.settings, name = s.site_name || 'Ototechpedia';
+  if (page > 1) {
+    const [list, total] = await Promise.all([listLive(c.env, { limit: PER, offset: (page - 1) * PER }), countLive(c.env)]);
+    return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || '', path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page * PER < total ? `/?page=${page + 1}` : undefined,
+      body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total, PER)}</div>` };
+  }
+  const f = await featured(c.env);
+  const [support, latest, evergreen, total] = await Promise.all([
+    f ? listLive(c.env, { limit: 3, exclude: [f.id] }) : Promise.resolve([] as Card[]),
+    listLive(c.env, { limit: PER, exclude: f ? [f.id] : [] }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env, { exclude: f ? [f.id] : [] }),
+  ]);
+  const body = `<section class="hero"><div class="wrap hero-in"><div class="hero-tx"><h1>Lebih Paham Kendaraan.<br><em>Lebih Cerdas Berkendara.</em></h1>
+<p>Berita, tutorial, teknologi, dan panduan otomotif untuk perjalanan Anda.</p><a class="btn" href="#terbaru">Jelajahi Artikel<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
+<div class="hero-art" aria-hidden="true"><img src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div></div></section>
+<div class="wrap"><nav class="chips" aria-label="Pilihan kategori">${c.cats.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</nav></div>
+${f ? `<section class="wrap sect" aria-labelledby="unggulan"><h2 class="h-sec" id="unggulan">Artikel unggulan</h2><div class="feat">${card(f, { big: true, eager: true })}<div class="feat-side">${support.map(a => card(a)).join('')}</div></div></section>` : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
+${latest.length ? `<section class="wrap sect" id="terbaru" aria-labelledby="terbaru-h"><div class="sec-head"><h2 class="h-sec" id="terbaru-h">Terbaru di ${esc(name)}</h2>${total > PER ? '<a class="more-l" href="/?page=2">Lihat semua</a>' : ''}</div><div class="grid">${latest.map(a => card(a)).join('')}</div>${pager('/', 1, total, PER)}</section>` : ''}
+${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}`;
+  return { title: `${name} — ${s.tagline || ''}`.replace(/ — $/, ''), desc: s.description || '', path: '/', body, ogImage: f?.cover_key || null,
+    ld: [{ '@context': 'https://schema.org', '@graph': [orgLd(c), { '@type': 'WebSite', '@id': `${c.origin}/#website`, url: c.origin + '/', name, inLanguage: 'id-ID', publisher: { '@id': `${c.origin}/#organization` },
+      potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${c.origin}/cari/?q={search_term_string}` }, 'query-input': 'required name=search_term_string' } }] }] };
+}
+
+// ---------- Kategori ----------
+async function category(c: Ctx, cat: Category, url: URL): Promise<Page> {
+  const page = pageNo(url), base = `/${cat.slug}/`, name = c.settings.site_name || 'Ototechpedia';
+  const [list, total] = await Promise.all([listLive(c.env, { limit: PER, offset: (page - 1) * PER, categoryId: cat.id }), countLive(c.env, { categoryId: cat.id })]);
+  const title = (cat.seo_title || `${cat.name} Otomotif`) + (page > 1 ? ` — halaman ${page}` : '') + ` | ${name}`;
+  const desc = cat.seo_description || cat.description || c.settings.description || '';
+  const body = `<div class="wrap sect">${crumbHtml([['Beranda', '/'], [cat.name]])}<header class="cat-head"><h1>${esc(cat.name)}</h1>${cat.description ? `<p class="lede">${esc(cat.description)}</p>` : ''}</header>
+${cat.slug === 'harga' ? `<p class="note">${esc(PRICE_NOTE)}</p>` : ''}${list.length ? `<div class="grid">${list.map(a => card(a)).join('')}</div>${pager(base, page, total, PER)}` : '<p class="empty">Belum ada artikel di kategori ini.</p>'}</div>`;
+  return { title, desc, path: base, canonical: c.origin + withPage(base, page), prev: page > 1 ? withPage(base, page - 1) : undefined, next: page * PER < total ? withPage(base, page + 1) : undefined, active: cat.slug, body,
+    ogImage: list[0]?.cover_key || null, ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat.name, description: desc, url: c.origin + base, inLanguage: 'id-ID', isPartOf: { '@id': `${c.origin}/#website` } }, { '@context': 'https://schema.org', ...crumbs(c, [['Beranda', '/'], [cat.name, base]]) }] };
+}
+
+// ---------- Artikel ----------
+const linkify = (line: string) => esc(line).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" rel="noopener nofollow" target="_blank">$1</a>');
+function articlePage(c: Ctx, a: Full, rel: Card[], preview = false): Page {
+  const name = c.settings.site_name || 'Ototechpedia', path = `/${a.category_slug}/${a.slug}/`, url = c.origin + path;
+  const { html, headings } = renderMarkdown(a.content);
+  const h2 = headings.filter(h => h.level === 2);
+  const desc = a.seo_description || a.excerpt || excerptOf(a.content, 155);
+  const author = a.author_name || c.settings.editor_name || name;
+  const modified = a.updated_at && a.published_at && +new Date(a.updated_at) - +new Date(a.published_at) > 864e5 ? a.updated_at : null;
+  const srcs = a.sources.split('\n').map(x => x.trim()).filter(Boolean);
+  const imgUrl = (a.og_key || a.cover_key) ? `${c.origin}/media/${a.og_key || a.cover_key}` : `${c.origin}/og-default.png`;
+  const isNews = a.category_slug === 'berita';
+  const body = `${preview ? `<div class="preview-bar">Pratinjau — status: <b>${esc(a.status)}</b>. Halaman ini hanya terlihat oleh admin.</div>` : ''}<article class="art"><div class="wrap-n">${crumbHtml([['Beranda', '/'], [a.category_name, `/${a.category_slug}/`], [a.title]])}
+<header class="art-head"><a class="tag-cat tc-inline" href="/${esc(a.category_slug)}/">${esc(a.category_name)}</a><h1>${esc(a.title)}</h1>${desc ? `<p class="lede">${esc(a.excerpt || desc)}</p>` : ''}
+<p class="meta"><span>Oleh <b>${esc(author)}</b></span>${a.published_at ? `<span>Terbit <time datetime="${esc(a.published_at)}">${fmtDate(a.published_at)}</time></span>` : ''}${modified ? `<span>Diperbarui <time datetime="${esc(modified)}">${fmtDate(modified)}</time></span>` : ''}<span>${a.minutes} mnt baca</span></p></header></div>
+${a.cover_key ? `<figure class="art-cover wrap-w">${img(a.cover_key, a.cover_alt || a.title, { w: a.cover_w, h: a.cover_h, sizes: '(min-width:1100px) 1080px, 100vw', eager: true })}${a.cover_caption ? `<figcaption>${esc(a.cover_caption)}</figcaption>` : ''}</figure>` : ''}
+<div class="wrap-n">${h2.length >= 3 ? `<details class="toc" open><summary>Daftar isi</summary><ol>${h2.map(h => `<li><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`).join('')}</ol></details>` : ''}
+<div class="prose">${html}</div>
+${a.category_slug === 'tutorial' ? `<aside class="note warn"><b>Catatan keselamatan.</b> ${esc(SAFETY)}</aside>` : ''}${a.category_slug === 'harga' ? `<aside class="note"><b>Catatan harga.</b> ${esc(PRICE_NOTE)}</aside>` : ''}
+${srcs.length ? `<section class="srcs"><h2>Sumber &amp; referensi</h2><ul>${srcs.map(x => `<li>${linkify(x)}</li>`).join('')}</ul></section>` : ''}
+${a.tags.length ? `<p class="tags">${a.tags.map(t => `<a href="/tag/${esc(t.slug)}/" rel="tag">${esc(t.name)}</a>`).join('')}</p>` : ''}</div></article>
+${rel.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Baca juga</h2><div class="grid g3">${rel.map(x => card(x)).join('')}</div></div></section>` : ''}`;
+  const ldArticle = { '@context': 'https://schema.org', '@type': isNews ? 'NewsArticle' : 'Article', headline: a.title.slice(0, 110), description: desc, image: [imgUrl], inLanguage: 'id-ID',
+    ...(a.published_at ? { datePublished: a.published_at } : {}), dateModified: a.updated_at, articleSection: a.category_name, mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+    author: { '@type': 'Person', name: author }, publisher: { '@id': `${c.origin}/#organization` }, ...(a.tags.length ? { keywords: a.tags.map(t => t.name).join(', ') } : {}) };
+  return { title: `${a.seo_title || a.title} | ${name}`, desc, path, canonical: a.canonical_url || url, ogType: 'article', ogImage: a.og_key || a.cover_key, published: a.published_at, modified: a.updated_at, section: a.category_name, active: a.category_slug,
+    noindex: preview, body, ld: preview ? [] : [ldArticle, { '@context': 'https://schema.org', ...crumbs(c, [['Beranda', '/'], [a.category_name, `/${a.category_slug}/`], [a.title, path]]) }, { '@context': 'https://schema.org', ...orgLd(c) }] };
+}
+
+export async function previewPage(env: Env, req: Request, id: string): Promise<Response> {
+  const c = await ctxOf(env, req), a = await articleById(env, id);
+  if (!a) return notFound(c);
+  const res = layout(c, articlePage(c, a, [], true));
+  const h = new Headers(res.headers); h.set('Cache-Control', 'no-store'); h.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  return new Response(res.body, { status: 200, headers: h });
+}
+
+// ---------- Tag & pencarian ----------
+async function tagPage(c: Ctx, slug: string, url: URL): Promise<Page | null> {
+  const tag = SLUG_RE.test(slug) ? await tagBySlug(c.env, slug) : null; if (!tag) return null;
+  const page = pageNo(url), base = `/tag/${tag.slug}/`;
+  const [list, total] = await Promise.all([listLive(c.env, { limit: PER, offset: (page - 1) * PER, tagId: tag.id }), countLive(c.env, { tagId: tag.id })]);
+  return { title: `Artikel bertopik “${tag.name}” | ${c.settings.site_name || 'Ototechpedia'}`, desc: `Kumpulan artikel dengan tag ${tag.name}.`, path: base, canonical: c.origin + withPage(base, page), noindex: true,
+    body: `<div class="wrap sect">${crumbHtml([['Beranda', '/'], [`Tag: ${tag.name}`]])}<h1 class="h-sec">Tag: ${esc(tag.name)}</h1>${list.length ? `<div class="grid">${list.map(a => card(a)).join('')}</div>${pager(base, page, total, PER)}` : '<p class="empty">Belum ada artikel.</p>'}</div>` };
+}
+async function searchPage(c: Ctx, req: Request, url: URL): Promise<Page | Response> {
+  const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
+  if (q && await overLimit(c.env.RATE_LIMITER_SEARCH, clientIp(req), 'search', 30)) return new Response('Terlalu banyak permintaan', { status: 429, headers: { 'Retry-After': '60' } });
+  const list = q.length >= 2 ? await search(c.env, q) : [];
+  return { title: `${q ? `Hasil pencarian “${q}”` : 'Cari artikel'} | ${c.settings.site_name || 'Ototechpedia'}`, desc: 'Cari artikel otomotif.', path: '/cari/', noindex: true,
+    body: `<div class="wrap sect"><h1 class="h-sec">${q ? `Hasil untuk “${esc(q)}”` : 'Cari artikel'}</h1><form class="srch srch-lg" role="search" action="/cari/" method="get"><label class="sr" for="q2">Kata kunci</label><input id="q2" name="q" type="search" value="${esc(q)}" maxlength="80" placeholder="Misal: cara merawat CVT"><button type="submit">Cari</button></form>
+${q.length >= 2 ? (list.length ? `<p class="sub">${list.length} artikel ditemukan.</p><div class="grid">${list.map(a => card(a)).join('')}</div>` : '<p class="empty">Tidak ada artikel yang cocok. Coba kata kunci lain atau jelajahi kategori di menu atas.</p>') : q ? '<p class="empty">Masukkan minimal 2 karakter.</p>' : ''}</div>` };
+}
+
+// ---------- 404 / konteks ----------
+export function notFound(c: Ctx): Response {
+  return layout(c, { title: `Halaman tidak ditemukan | ${c.settings.site_name || 'Ototechpedia'}`, desc: 'Halaman tidak ditemukan.', path: '/404', status: 404,
+    body: `<div class="wrap sect nf"><h1>Halaman tidak ditemukan</h1><p class="lede">Alamat yang Anda tuju tidak ada atau sudah dipindahkan. Kembali ke <a href="/">beranda</a> atau pilih kategori:</p><nav class="chips">${c.cats.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</nav></div>` });
+}
+async function ctxOf(env: Env, req: Request, settings?: Settings): Promise<Ctx> {
+  const origin = (() => { try { return new URL(env.SITE_URL).origin; } catch { return new URL(req.url).origin; } })();
+  const u = new URL(req.url), local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+  const [s, cats] = await Promise.all([settings ? Promise.resolve(settings) : loadSettings(env), loadCategories(env)]);
+  return { env, origin: local ? u.origin : origin, settings: s, cats };
+}
+
+// ---------- Router ----------
+export async function pages(req: Request, env: Env, ctx: ExecutionContext, path: string): Promise<Response | null> {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null;
+  const url = new URL(req.url);
+  // Alamat tanpa garis miring penutup → 301 ke bentuk kanonik (kecuali berkas seperti /feed.xml).
+  if (path !== '/' && !path.endsWith('/') && !/\.[a-z0-9]{2,4}$/i.test(path)) { url.pathname = path + '/'; return new Response(null, { status: 301, headers: { Location: url.pathname + url.search, 'Cache-Control': 'public, max-age=3600' } }); }
+
+  const settings = await loadSettings(env);
+  const ver = settings.content_version || '1', cacheable = !/^\/(cari)\//.test(path);
+  const cache = caches.default, key = new Request(`https://cache.internal/v${ver}${path}${path === '/' || /^\/[^/]+\/$/.test(path) ? url.search : ''}`);
+  if (cacheable) { const hit = await cache.match(key); if (hit) return hit; }
+  const c = await ctxOf(env, req, settings);
+  const res = await route(c, req, url, path);
+  if (cacheable && res && res.status === 200 && res.headers.get('Cache-Control')?.startsWith('public')) ctx.waitUntil(cache.put(key, res.clone()));
+  return res;
+}
+
+async function route(c: Ctx, req: Request, url: URL, path: string): Promise<Response> {
+  const L = (p: Page | Response | null) => (p instanceof Response ? p : p ? layout(c, p) : notFound(c));
+  if (path === '/robots.txt') return robotsTxt(c.origin);
+  if (path === '/sitemap.xml') return sitemapIndex(c.env, c.origin);
+  if (path === '/sitemap-articles.xml') return sitemapArticles(c.env, c.origin);
+  if (path === '/sitemap-categories.xml') return sitemapCategories(c.env, c.origin, c.cats, INFO_PATHS);
+  if (path === '/feed.xml') return feedXml(c.env, c.origin, c.settings);
+  if (path === '/') return L(await home(c, url));
+  if (path === '/cari/') return L(await searchPage(c, req, url));
+  if (INFO_PATHS.includes(path)) return L(infoPage(path, c));
+  const seg = path.split('/').filter(Boolean);
+  if (seg[0] === 'tag' && seg.length === 2) return L(await tagPage(c, seg[1], url));
+  if (seg.length === 1) { const cat = c.cats.find(x => x.slug === seg[0]); if (cat) return L(await category(c, cat, url)); }
+  if (seg.length === 2 && SLUG_RE.test(seg[0]) && SLUG_RE.test(seg[1])) {
+    const a = await articleLive(c.env, seg[0], seg[1]);
+    if (a) return L(articlePage(c, a, await related(c.env, a)));
+  }
+  const r = await redirectFor(c.env, path);
+  if (r) { const loc = /^https?:\/\//.test(r.target_url) ? r.target_url : r.target_url; return new Response(null, { status: r.status_code, headers: { Location: loc, 'Cache-Control': 'public, max-age=3600' } }); }
+  return notFound(c);
+}

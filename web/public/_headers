@@ -1,0 +1,13 @@
+# Berkas statis yang disajikan langsung oleh Cloudflare Assets (tidak melewati Worker). Rute dinamis memakai worker/security.ts.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Content-Type-Options: nosniff
+/ototechpedia.css
+  Cache-Control: public, max-age=3600
+  X-Content-Type-Options: nosniff
+/beacon.js
+  Cache-Control: public, max-age=3600
+  X-Content-Type-Options: nosniff
+/site.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=86400

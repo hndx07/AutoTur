@@ -1,0 +1,7 @@
+# Salin ke .dev.vars (JANGAN di-commit). Produksi: `wrangler secret put <NAMA>` (lihat docs/ENV.md)
+BETTER_AUTH_SECRET=ganti-dengan-string-acak-minimal-32-karakter
+SETUP_TOKEN=ganti-dengan-token-sekali-pakai
+ANALYTICS_SALT=ganti-dengan-string-acak-minimal-32-karakter
+# Opsional: purge cache edge setelah publikasi
+# CF_API_TOKEN=
+# CF_ZONE_ID=
