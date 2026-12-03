@@ -7,10 +7,10 @@ npx wrangler r2 bucket create ototechpedia-media
 npm run db:migrate:remote && npm run db:seed:remote
 npx wrangler secret put BETTER_AUTH_SECRET && npx wrangler secret put ANALYTICS_SALT && npx wrangler secret put SETUP_TOKEN
 npm run deploy
-curl -X POST https://ototechpedia.com/api/setup/admin -H "X-Setup-Token: …" -H "Content-Type: application/json" -d '{"email":"…","password":"…(≥12)","name":"…"}'
+curl -X POST https://autotur.ototechpedia.workers.dev/api/setup/admin -H "X-Setup-Token: …" -H "Content-Type: application/json" -d '{"email":"…","password":"…(≥12)","name":"…"}'
 npx wrangler secret delete SETUP_TOKEN     # tutup jalur provisioning
 ```
-Setelah itu: isi **Pengaturan** (email kontak, sosial), unggah media, tulis artikel, kirim `https://ototechpedia.com/sitemap.xml` ke Google Search Console.
+Setelah itu: isi **Pengaturan** (email kontak, sosial), unggah media, tulis artikel, kirim `https://autotur.ototechpedia.workers.dev/sitemap.xml` ke Google Search Console.
 
 ## 2. Model keamanan admin
 - Tidak ada signup publik: rute Better Auth di luar allowlist (`worker/auth.ts`) dijawab 404; trigger D1 `single_admin_guard` menolak baris `user` kedua.

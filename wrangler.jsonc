@@ -1,5 +1,5 @@
 {
-  "name": "ototechpedia",
+  "name": "autotur",
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -11,7 +11,7 @@
     "not_found_handling": "none",
     "run_worker_first": ["/*", "!/assets/*", "!/ototechpedia.css", "!/beacon.js", "!/favicon*", "!/apple-touch-icon.png", "!/logo*", "!/og-default.png", "!/site.webmanifest"]
   },
-  // D1: database utama CMS + Better Auth. Buat dengan `wrangler d1 create ototechpedia`, lalu isi database_id.
+  // D1: database utama CMS + Better Auth.
   "d1_databases": [
     { "binding": "DB", "database_name": "ototechpedia", "database_id": "ccfd6e1c-e3cc-467c-b3c3-576298537d10", "migrations_dir": "db/migrations" }
   ],

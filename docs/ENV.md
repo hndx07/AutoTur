@@ -9,7 +9,7 @@
 | `RATE_LIMITER_*` | Login, admin, upload, collect analytics, pencarian. |
 
 ## Variabel (tidak rahasia)
-`SITE_URL` (wajib, `https://ototechpedia.com`; lokal `.dev.vars`: `http://localhost:8787`), `CSP_REPORT_ONLY` (`1` untuk uji CSP), `EXTRA_ORIGINS` (opsional, koma), `CF_BEACON_TOKEN` (opsional, token Cloudflare Web Analytics 32 hex).
+`SITE_URL` (wajib, `https://autotur.ototechpedia.workers.dev`; lokal `.dev.vars`: `http://localhost:8787`), `CSP_REPORT_ONLY` (`1` untuk uji CSP), `EXTRA_ORIGINS` (opsional, koma), `CF_BEACON_TOKEN` (opsional, token Cloudflare Web Analytics 32 hex).
 
 ## Secret (`wrangler secret put NAMA`)
 | Nama | Keterangan |

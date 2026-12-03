@@ -16,7 +16,7 @@ export default function Dashboard({ onNav, onEdit }: { onNav: (k: string) => voi
   const published = d.status.published || 0;
   return (
     <>
-      <div className="ph-head"><div><h1>Ringkasan</h1><p className="dim">Performa konten dan aktivitas ototechpedia.com (7 hari terakhir, WIB).</p></div><button onClick={() => onNav('artikel-baru')}>+ Artikel baru</button></div>
+      <div className="ph-head"><div><h1>Ringkasan</h1><p className="dim">Performa konten dan aktivitas autotur.ototechpedia.workers.dev (7 hari terakhir, WIB).</p></div><button onClick={() => onNav('artikel-baru')}>+ Artikel baru</button></div>
       <div className="kpis">
         {kpi('Pengunjung (estimasi)', t.current.visitors, t.previous.visitors)}
         {kpi('Pageviews', t.current.pageviews, t.previous.pageviews)}
