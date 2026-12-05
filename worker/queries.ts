@@ -5,7 +5,7 @@ import { excerptOf, readingMinutes } from '../shared/text';
 
 export interface Card {
   id: string; title: string; slug: string; excerpt: string; published_at: string; updated_at: string; author_name: string; is_featured: number;
-  category_name: string; category_slug: string; cover_key: string | null; cover_w: number | null; cover_h: number | null; cover_alt: string; minutes: number;
+  category_name: string; category_slug: string; cover_key: string | null; cover_w: number | null; cover_h: number | null; cover_alt: string; minutes: number; pv?: number;
 }
 const CARD = `SELECT a.id, a.title, a.slug, a.excerpt, SUBSTR(a.content, 1, 600) AS snippet, LENGTH(a.content) AS len, a.published_at, a.updated_at, a.author_name, a.is_featured,
   c.name AS category_name, c.slug AS category_slug, m.object_key AS cover_key, m.width AS cover_w, m.height AS cover_h, m.alt_text AS cover_alt
@@ -30,6 +30,13 @@ export async function listLive(env: Env, o: { limit: number; offset?: number; ca
   if (o.tagId) { where.push('EXISTS (SELECT 1 FROM article_tags x WHERE x.article_id = a.id AND x.tag_id = ?)'); bind.push(o.tagId); }
   if (o.exclude?.length) { where.push(`a.id NOT IN (${o.exclude.map(() => '?').join(',')})`); bind.push(...o.exclude); }
   const r = await env.DB.prepare(`${CARD} WHERE ${where.join(' AND ')} ORDER BY a.published_at DESC LIMIT ? OFFSET ?`).bind(...bind, o.limit, o.offset ?? 0).all();
+  return r.results.map(toCard);
+}
+/** Artikel terpopuler sebuah kategori: total pageviews dari analytics_pages_daily (retensi ±13 bulan); sisanya diurutkan terbaru, sehingga slider tetap terisi walau statistik masih kosong. */
+export async function popularLive(env: Env, categorySlug: string, n = 10): Promise<Card[]> {
+  const r = await env.DB.prepare(`${CARD.replace('SELECT a.id,', 'SELECT COALESCE(v.pv, 0) AS pv, a.id,')}
+    LEFT JOIN (SELECT path, SUM(pageviews) AS pv FROM analytics_pages_daily WHERE path LIKE ?1 GROUP BY path) v ON v.path = '/' || c.slug || '/' || a.slug || '/'
+    WHERE ${LIVE.replace('?', '?2')} AND c.slug = ?3 ORDER BY COALESCE(v.pv, 0) DESC, a.published_at DESC LIMIT ?4`).bind(`/${categorySlug}/%`, now(), categorySlug, n).all();
   return r.results.map(toCard);
 }
 export async function countLive(env: Env, o: { categoryId?: string; tagId?: string; exclude?: string[] } = {}): Promise<number> {

@@ -132,6 +132,21 @@ h1,h2,h3{font-family:var(--display);font-stretch:92%;line-height:1.12;letter-spa
 .tl-y{font:800 1.5rem/1.1 var(--display);color:var(--accent)}.tl h3{font-size:1.08rem;color:#fff;margin:2px 0 0}.tl p{color:#d5def0;font-size:.96rem;margin:0}
 .hist-cards{position:relative;padding-bottom:56px}
 .hist .card{border-color:rgba(255,255,255,.15)}
+/* Halaman /sejarah/: judul h1 + linimasa penuh */
+.hist h1{color:#fff;font-size:clamp(2rem,4.6vw,3rem);font-weight:800;margin-bottom:0}
+.hist .crumbs{margin-bottom:18px}.hist .crumbs,.hist .crumbs a,.hist .crumbs span{color:#c5d2ea}.hist .crumbs a:hover{color:var(--accent)}
+.hist-page{margin-top:0}.hist-page .hist-in{padding-block:56px 72px}
+.hist-page~.sect{margin-top:48px}
+/* Beranda: slider kartu 10 artikel sejarah terpopuler */
+.hist-home{padding-bottom:56px}.hist-top{position:relative;padding-top:56px;padding-bottom:28px}.hist-home .hist-intro{max-width:64ch}
+.hsl{position:relative}.hsl-track{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:4px 2px 6px;outline-offset:4px}.hsl-track::-webkit-scrollbar{display:none}
+.hsl-item{flex:0 0 82%;scroll-snap-align:start;min-width:0}.hsl-item .card{height:100%}
+@media(min-width:640px){.hsl-item{flex-basis:calc((100% - 20px)/2)}}
+@media(min-width:960px){.hsl-item{flex-basis:calc((100% - 40px)/3)}}
+.hsl-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.hsl-btns[hidden]{display:none}
+.hsl-btns button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(1,12,40,.6);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.hsl-btns button:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--ink)}.hsl-btns button:disabled{opacity:.35;cursor:default}
+.hsl-btns svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
 main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 

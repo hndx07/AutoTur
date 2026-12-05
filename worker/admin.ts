@@ -5,6 +5,7 @@ import { json, clientIp, overLimit, sameOrigin } from './util';
 import * as C from './content';
 import { mediaCleanup, mediaDelete, mediaList, mediaOptimize, mediaUpdate, mediaUpload, storageSummary } from './media';
 import { analyticsSummary, dashboardSummary } from './analytics';
+import * as H from './history';
 
 export async function admin(req: Request, env: Env, ctx: ExecutionContext, parts: string[]): Promise<Response> {
   const me = await requireAdmin(req, env);
@@ -44,6 +45,11 @@ export async function admin(req: Request, env: Env, ctx: ExecutionContext, parts
       case 'settings': return M === 'GET' ? C.settingsGet(c) : M === 'PUT' ? C.settingsSave(c) : bad();
       case 'redirects': return M === 'GET' ? C.redirectsList(c) : M === 'POST' ? C.redirectCreate(c) : M === 'DELETE' ? C.redirectDelete(c) : bad();
       case 'seo': return id === 'audit' && M === 'GET' ? C.seoAudit(c) : bad();
+      case 'history':
+        if (!id) return M === 'GET' ? H.historyGet(c) : M === 'PUT' ? H.historyIntroSave(c) : bad();
+        if (id !== 'events') return bad();
+        if (!sub) return M === 'POST' ? H.eventSave(c, null) : bad();
+        return M === 'PUT' ? H.eventSave(c, sub) : M === 'DELETE' ? H.eventDelete(c, sub) : bad();
       case 'logs': return M === 'GET' ? C.logsList(c) : bad();
     }
     void sub;

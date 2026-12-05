@@ -30,4 +30,4 @@ export const delta = (cur: number, prev: number | null | undefined) => {
   const p = ((cur - prev) / prev) * 100; return { t: `${p >= 0 ? '+' : ''}${p.toFixed(1).replace('.', ',')}%`, up: p >= 0 };
 };
 export const ACTION: Record<string, string> = { create: 'Membuat', update: 'Mengubah', delete: 'Menghapus', publish: 'Menerbitkan', unpublish: 'Menarik dari terbit', schedule: 'Menjadwalkan', archive: 'Mengarsipkan', upload: 'Mengunggah', cleanup: 'Membersihkan', optimize: 'Mengoptimalkan', login: 'Login', logout: 'Logout', setup_admin: 'Membuat akun admin', access: 'Akses Cloudflare Access' };
-export const ENTITY: Record<string, string> = { article: 'Artikel', category: 'Kategori', tag: 'Tag', media: 'Media', settings: 'Pengaturan', redirect: 'Redirect', auth: 'Autentikasi' };
+export const ENTITY: Record<string, string> = { article: 'Artikel', category: 'Kategori', tag: 'Tag', media: 'Media', settings: 'Pengaturan', history: 'Sejarah', redirect: 'Redirect', auth: 'Autentikasi' };

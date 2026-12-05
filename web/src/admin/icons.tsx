@@ -19,9 +19,9 @@ export const Icon = ({ n, s = 18 }: { n: string; s?: number }) => <svg width={s}
 export const Mark = ({ h = 22 }: { h?: number }) => <img src="/logo-mark.png" alt="" height={h} style={{ height: h, width: "auto" }} />;
 
 // Ikon per tab (kunci sama dengan NAV di App.tsx) dan pengelompokan menu samping — pola yang sama dengan panel Rutusmaps.
-export const TAB_ICON: Record<string, string> = { ringkasan: 'dash', artikel: 'doc', taksonomi: 'tag', media: 'image', prompt: 'spark', seo: 'globe', statistik: 'chart', log: 'clock', pengaturan: 'gear', keamanan: 'shield' };
+export const TAB_ICON: Record<string, string> = { ringkasan: 'dash', artikel: 'doc', taksonomi: 'tag', sejarah: 'clock', media: 'image', prompt: 'spark', seo: 'globe', statistik: 'chart', log: 'clock', pengaturan: 'gear', keamanan: 'shield' };
 export const NAV_GROUPS: [string, string[]][] = [
   ['Utama', ['ringkasan', 'statistik']],
-  ['Konten', ['artikel', 'taksonomi', 'media', 'prompt']],
+  ['Konten', ['artikel', 'taksonomi', 'sejarah', 'media', 'prompt']],
   ['Sistem', ['seo', 'log', 'pengaturan', 'keamanan']],
 ];

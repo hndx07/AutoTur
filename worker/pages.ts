@@ -4,6 +4,8 @@ import type { Category, Settings } from '../shared/types';
 import { esc, fmtDate, fmtDateShort, excerptOf, SLUG_RE } from '../shared/text';
 import { renderMarkdown } from '../shared/markdown';
 import { articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
+import { HISTORY_SLUG, loadHistory, popularHistory } from './history';
+import type { HistoryEvent } from '../shared/history';
 import { ASSET_V, card, catChips, heroSlide, img, layout, pager, socialLinks, type Ctx, type Page } from './render';
 import { infoPage, INFO_PATHS } from './infoPages';
 import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } from './sitemap';
@@ -24,20 +26,26 @@ const crumbs = (c: Ctx, items: [string, string][]) => ({ '@type': 'BreadcrumbLis
 const crumbHtml = (items: [string, string?][]) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map(([n, h]) => `<li>${h ? `<a href="${esc(h)}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`}</li>`).join('')}</ol></nav>`;
 
 
-// ---------- Sejarah otomotif (bagian beranda) ----------
-const HISTORY: [string, string, string][] = [
-  ['1769', 'Kendaraan beruap Cugnot', 'Nicolas-Joseph Cugnot membuat kendaraan beruap yang sering disebut sebagai kendaraan darat bertenaga mesin pertama.'],
-  ['1886', 'Benz Patent-Motorwagen', 'Karl Benz mematenkan kendaraan bermesin pembakaran dalam yang menjadi cikal bakal mobil modern.'],
-  ['1908', 'Ford Model T', 'Model T diluncurkan dan membuat mobil terjangkau bagi jauh lebih banyak orang.'],
-  ['1913', 'Lini perakitan bergerak', 'Ford menerapkan lini perakitan bergerak di Highland Park sehingga waktu produksi turun drastis.'],
-  ['1997', 'Toyota Prius', 'Prius generasi pertama dipasarkan di Jepang sebagai mobil hibrida produksi massal pertama di dunia.'],
-  ['2008', 'Tesla Roadster', 'Roadster mulai dikirim ke pelanggan dan membuka jalan bagi era mobil listrik modern.'],
-  ['2020-an', 'Mobil terdefinisi perangkat lunak', 'Pembaruan perangkat lunak jarak jauh (OTA), bantuan pengemudi, dan konsep SDV mulai menjadi standar baru.'],
-];
-const historySection = (hasCat: boolean, cards: Card[]) => `<section class="hist" aria-labelledby="sejarah-h"><div class="wrap hist-in"><div class="hist-intro"><span class="eyebrow">Sejarah</span><h2 id="sejarah-h">Sejarah Otomotif</h2>
-<p>Dari mesin uap hingga kendaraan yang diperbarui lewat perangkat lunak: tonggak penting yang membentuk cara kita berkendara hari ini.</p>${hasCat ? '<a class="btn" href="/sejarah/">Baca artikel sejarah<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>' : ''}</div>
-<ol class="tl">${HISTORY.map(([y, t, d]) => `<li><span class="tl-y">${esc(y)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join('')}</ol></div>
-${cards.length ? `<div class="wrap hist-cards"><div class="grid g3">${cards.map(a => card(a)).join('')}</div></div>` : ''}</section>`;
+// ---------- Sejarah otomotif ----------
+// Beranda: slider 10 artikel sejarah terpopuler. Linimasa & artikel lengkap ada di halaman khusus /sejarah/ (isinya disunting dari panel admin).
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+const historySlider = (title: string, intro: string, cards: Card[]) => `<section class="hist hist-home" aria-labelledby="sejarah-h"><div class="wrap hist-top"><div class="hist-intro"><span class="eyebrow">Sejarah</span><h2 id="sejarah-h">${esc(title)}</h2>
+<p>${esc(intro)}</p><a class="btn" href="/sejarah/">Jelajahi halaman sejarah${ARROW}</a></div></div>
+${cards.length ? `<div class="wrap hsl" aria-roledescription="carousel" aria-label="Artikel sejarah terpopuler"><div class="hsl-track" tabindex="0">${cards.map((a, i) => `<div class="hsl-item" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${cards.length}">${card(a)}</div>`).join('')}</div></div><script src="/history-slider.js?v=${ASSET_V}" defer></script>` : ''}</section>`;
+const timeline = (events: HistoryEvent[]) => `<ol class="tl">${events.map(e => `<li><span class="tl-y">${esc(e.year_label)}</span><h3>${esc(e.title)}</h3>${e.body ? `<p>${esc(e.body)}</p>` : ''}</li>`).join('')}</ol>`;
+
+async function historyPage(c: Ctx, url: URL): Promise<Page> {
+  const page = pageNo(url), base = `/${HISTORY_SLUG}/`, name = c.settings.site_name || 'Ototechpedia', cat = c.cats.find(x => x.slug === HISTORY_SLUG);
+  const [h, list, total] = await Promise.all([loadHistory(c.env, c.settings),
+    cat ? listLive(c.env, { limit: PER, offset: (page - 1) * PER, categoryId: cat.id }) : Promise.resolve([] as Card[]), cat ? countLive(c.env, { categoryId: cat.id }) : Promise.resolve(0)]);
+  const title = (cat?.seo_title || `${h.title} — Linimasa & Artikel`) + (page > 1 ? ` — halaman ${page}` : '') + ` | ${name}`;
+  const desc = cat?.seo_description || h.intro || c.settings.description || '';
+  const body = `<section class="hist hist-page"><div class="wrap hist-in"><div class="hist-intro">${crumbHtml([['Beranda', '/'], [h.title]])}<span class="eyebrow">Sejarah</span><h1>${esc(h.title)}</h1><p>${esc(h.intro)}</p></div>${timeline(h.events)}</div></section>
+<div class="wrap sect" id="artikel-sejarah"><div class="sec-head"><h2 class="h-sec">Artikel sejarah otomotif</h2></div>${list.length ? `<div class="grid">${list.map(a => card(a)).join('')}</div>${pager(base, page, total, PER)}` : '<p class="empty">Belum ada artikel sejarah yang terbit.</p>'}</div>`;
+  return { title, desc, path: base, canonical: c.origin + withPage(base, page), prev: page > 1 ? withPage(base, page - 1) : undefined, next: page * PER < total ? withPage(base, page + 1) : undefined, active: HISTORY_SLUG, body, ogImage: list[0]?.cover_key || null,
+    ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: h.title, description: desc, url: c.origin + base, inLanguage: 'id-ID', isPartOf: { '@id': `${c.origin}/#website` } },
+      { '@context': 'https://schema.org', ...crumbs(c, [['Beranda', '/'], [h.title, base]]) }] };
+}
 
 // ---------- Beranda ----------
 async function home(c: Ctx, url: URL): Promise<Page> {
@@ -48,10 +56,9 @@ async function home(c: Ctx, url: URL): Promise<Page> {
       body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total, PER)}</div>` };
   }
   const slides = await featuredList(c.env, 10);
-  const hasSejarah = c.cats.some(x => x.slug === 'sejarah');
-  const [latest, evergreen, total, sejarah] = await Promise.all([
+  const [latest, evergreen, total, sejarah, hist] = await Promise.all([
     listLive(c.env, { limit: PER }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
-    hasSejarah ? listLive(c.env, { limit: 3, categorySlugs: ['sejarah'] }) : Promise.resolve([] as Card[]),
+    popularHistory(c.env, 10), loadHistory(c.env, c.settings),
   ]);
   const hero = slides.length
     ? `<section class="hs" aria-roledescription="carousel" aria-label="Artikel unggulan"><h1 class="sr">${esc(name)} — ${esc(s.tagline || 'Berita, tutorial, dan panduan otomotif')}</h1><div class="hs-track">${slides.map((a, i) => heroSlide(a, i, slides.length)).join('')}</div></section><script src="/hero-slider.js?v=${ASSET_V}" defer></script>`
@@ -63,7 +70,7 @@ async function home(c: Ctx, url: URL): Promise<Page> {
 ${slides.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
 ${latest.length ? `<section class="wrap sect" id="terbaru" aria-labelledby="terbaru-h"><div class="sec-head"><h2 class="h-sec" id="terbaru-h">Terbaru di ${esc(name)}</h2>${total > PER ? '<a class="more-l" href="/?page=2">Lihat semua</a>' : ''}</div><div class="grid">${latest.map(a => card(a)).join('')}</div>${pager('/', 1, total, PER)}</section>` : ''}
 ${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}
-${historySection(hasSejarah, sejarah)}`;
+${historySlider(hist.title, hist.intro, sejarah)}`;
   return { title: `${name} — ${s.tagline || ''}`.replace(/ — $/, ''), desc: s.description || '', path: '/', body, ogImage: slides[0]?.cover_key || null,
     ld: [{ '@context': 'https://schema.org', '@graph': [orgLd(c), { '@type': 'WebSite', '@id': `${c.origin}/#website`, url: c.origin + '/', name, inLanguage: 'id-ID', publisher: { '@id': `${c.origin}/#organization` },
       potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${c.origin}/cari/?q={search_term_string}` }, 'query-input': 'required name=search_term_string' } }] }] };
@@ -175,11 +182,12 @@ async function route(c: Ctx, req: Request, url: URL, path: string): Promise<Resp
   if (path === '/robots.txt') return robotsTxt(c.origin);
   if (path === '/sitemap.xml') return sitemapIndex(c.env, c.origin);
   if (path === '/sitemap-articles.xml') return sitemapArticles(c.env, c.origin);
-  if (path === '/sitemap-categories.xml') return sitemapCategories(c.env, c.origin, c.cats, INFO_PATHS);
+  if (path === '/sitemap-categories.xml') return sitemapCategories(c.env, c.origin, c.cats, c.cats.some(x => x.slug === HISTORY_SLUG) ? INFO_PATHS : [...INFO_PATHS, `/${HISTORY_SLUG}/`]);
   if (path === '/feed.xml') return feedXml(c.env, c.origin, c.settings);
   if (path === '/') return L(await home(c, url));
   if (path === '/cari/') return L(await searchPage(c, req, url));
   if (INFO_PATHS.includes(path)) return L(infoPage(path, c));
+  if (path === `/${HISTORY_SLUG}/`) return L(await historyPage(c, url));
   const seg = path.split('/').filter(Boolean);
   if (seg[0] === 'tag' && seg.length === 2) return L(await tagPage(c, seg[1], url));
   if (seg.length === 1) { const cat = c.cats.find(x => x.slug === seg[0]); if (cat) return L(await category(c, cat, url)); }
