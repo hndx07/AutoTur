@@ -3,18 +3,25 @@
 ## Binding (`wrangler.jsonc`)
 | Nama | Fungsi |
 |---|---|
-| `DB` (D1) | Konten, Better Auth, log, analytics. Isi `database_id` setelah `wrangler d1 create ototechpedia`. |
+| `DB` (D1) | Konten, log, analytics. Isi `database_id` setelah `wrangler d1 create ototechpedia`. |
 | `MEDIA` (R2) | Bucket `ototechpedia-media` (buat: `wrangler r2 bucket create ototechpedia-media`). |
 | `IMAGES` | Cloudflare Images binding; tanpa ini gambar disajikan apa adanya. |
-| `RATE_LIMITER_*` | Login, admin, upload, collect analytics, pencarian. |
+| `RATE_LIMITER_*` | Admin, upload, collect analytics, pencarian. |
 
 ## Variabel (tidak rahasia)
 `SITE_URL` (wajib, `https://autotur.ototechpedia.workers.dev`; lokal `.dev.vars`: `http://localhost:8787`), `CSP_REPORT_ONLY` (`1` untuk uji CSP), `EXTRA_ORIGINS` (opsional, koma), `CF_BEACON_TOKEN` (opsional, token Cloudflare Web Analytics 32 hex).
 
+## Login admin (Cloudflare Access) — lihat `docs/CLOUDFLARE-ACCESS.md`
+Diisi di dashboard Worker (Variables and Secrets), bukan di `wrangler.jsonc`:
+
+| Nama | Keterangan |
+|---|---|
+| `ADMIN_EMAILS` | Email admin yang diizinkan, pisahkan koma. |
+| `CF_ACCESS_TEAM_DOMAIN` | `NAMA_TIM.cloudflareaccess.com` (tanpa `https://`). |
+| `CF_ACCESS_AUD` | AUD tag aplikasi Access, pisahkan koma bila lebih dari satu. |
+
 ## Secret (`wrangler secret put NAMA`)
 | Nama | Keterangan |
 |---|---|
-| `BETTER_AUTH_SECRET` | ≥ 32 karakter acak (`openssl rand -base64 32`). |
 | `ANALYTICS_SALT` | ≥ 32 karakter acak; dasar hash harian pengunjung. |
-| `SETUP_TOKEN` | Hanya untuk membuat admin; **hapus setelah dipakai**. |
 | `CF_API_TOKEN`, `CF_ZONE_ID` | Opsional: purge cache edge setelah publikasi (izin Cache Purge). |

@@ -14,11 +14,11 @@ if (/SUPABASE|SERVICE_ROLE/i.test(wr)) fails.push('wrangler.jsonc: variabel Supa
 
 // Tidak boleh ada tautan login/admin di halaman publik.
 for (const f of ['worker/render.ts', 'worker/pages.ts', 'worker/infoPages.ts']) if (/ruang-editor|\/login|\/admin/i.test(readFileSync(f, 'utf8'))) fails.push(`${f}: menautkan area admin dari halaman publik`);
-// Registrasi publik harus tetap mati.
-const auth = readFileSync('worker/auth.ts', 'utf8');
-if (!/disableSignUp: !opts\.allowSignUp/.test(auth)) fails.push('auth.ts: disableSignUp tidak terkunci');
-if (/'sign-up/.test(auth.split('AUTH_ALLOW')[1]?.split('\n')[0] ?? '')) fails.push('auth.ts: rute sign-up masuk allowlist');
-if (!/single_admin_guard/.test(readFileSync('db/migrations/0001_auth_better_auth.sql', 'utf8'))) fails.push('migrasi: trigger single_admin_guard hilang');
+// Login admin = Cloudflare Access (verifikasi JWT di Worker). Tidak boleh ada sisa autentikasi password/Better Auth.
+const auth = readFileSync('worker/auth.ts', 'utf8'), access = readFileSync('worker/access.ts', 'utf8');
+if (!/verifyAccessRequest/.test(auth)) fails.push('auth.ts: tidak memakai verifyAccessRequest (Cloudflare Access)');
+for (const [re, what] of [[/RS256/, 'algoritma RS256'], [/claims\.iss/, 'issuer'], [/audExpected/, 'audience'], [/claims\.exp/, 'masa berlaku'], [/allow\.has\(email\)/, 'allowlist email'], [/crypto\.subtle\.verify/, 'verifikasi tanda tangan']]) if (!re.test(access)) fails.push(`access.ts: pemeriksaan ${what} hilang`);
+for (const f of src) if (/better-auth|kysely|sign-in\/email/i.test(readFileSync(f, 'utf8'))) fails.push(`Sisa Better Auth di runtime: ${f}`);
 // Semua rute /api/admin harus lewat requireAdmin.
 if (!/requireAdmin\(req, env\)[\s\S]*unauthorized/.test(readFileSync('worker/admin.ts', 'utf8'))) fails.push('admin.ts: guard session tidak ditemukan');
 if (!existsSync('web/ruang-editor/index.html')) fails.push('web/ruang-editor/index.html hilang');

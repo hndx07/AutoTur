@@ -1,6 +1,6 @@
 // Router /api/admin/*: SEMUA rute memerlukan session Better Auth yang valid (diperiksa di sini, server-side) dan, untuk operasi tulis, Origin yang sah.
 import type { Env } from './env';
-import { requireAdmin } from './auth';
+import { logDeniedAccess, requireAdmin } from './auth';
 import { json, clientIp, overLimit, sameOrigin } from './util';
 import * as C from './content';
 import { mediaCleanup, mediaDelete, mediaList, mediaUpdate, mediaUpload } from './media';
@@ -8,7 +8,7 @@ import { analyticsSummary, dashboardSummary } from './analytics';
 
 export async function admin(req: Request, env: Env, ctx: ExecutionContext, parts: string[]): Promise<Response> {
   const me = await requireAdmin(req, env);
-  if (!me) return json({ error: 'unauthorized' }, 401);
+  if (!me) { await logDeniedAccess(req, env); return json({ error: 'unauthorized' }, 401); }
   const write = req.method !== 'GET' && req.method !== 'HEAD';
   if (write && !sameOrigin(req, env)) return json({ error: 'origin' }, 403);
   const ip = clientIp(req);
@@ -17,7 +17,9 @@ export async function admin(req: Request, env: Env, ctx: ExecutionContext, parts
   const bad = () => json({ error: 'not_found' }, 404);
   try {
     switch (res) {
-      case 'me': return json({ id: me.id, email: me.email, name: me.name });
+      case 'me': case 'security': // 'security/me' = nama rute yang sama dengan Rutusmaps
+        return M === 'GET' ? json({ id: me.id, email: me.email, name: me.name, role: 'admin', mfa: { enabled: true, required: true, aal: 'cloudflare-access' },
+          session: { issued_at: me.iat ? new Date(me.iat * 1000).toISOString() : null, expires_at: me.exp ? new Date(me.exp * 1000).toISOString() : null, ip, user_agent: (req.headers.get('User-Agent') || '').slice(0, 300) } }) : bad();
       case 'summary': return M === 'GET' ? dashboardSummary(env) : bad();
       case 'analytics': return id === 'summary' && M === 'GET' ? analyticsSummary(env, url) : bad();
       case 'articles':

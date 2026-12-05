@@ -120,5 +120,13 @@ h1,h2,h3{font-family:var(--display);font-stretch:92%;line-height:1.12;letter-spa
 .foot .logo{background:#fff;border-radius:12px;padding:10px 16px}.foot .logo img{height:44px}
 .foot-top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-bottom:26px}.foot-top p{color:#a8a8a8;max-width:50ch}
 .foot nav{display:flex;flex-wrap:wrap;gap:8px 20px;margin-bottom:16px;font-size:14px}.foot nav a{text-decoration:none}.foot nav a:hover{color:#fff;text-decoration:underline}
-.foot-cats a{font-weight:600;color:#fff}.foot-info a,.foot-soc a{color:#b9b9b9}.copy{font-size:13px;color:#8a8a8a;margin-top:22px;padding-top:18px;border-top:1px solid #333}
+.foot-cats a{font-weight:600;color:#fff}.foot-info a,.foot-soc a{color:#b9b9b9}.copy{font-size:13px;color:#8a8a8a;margin:0}
+/* Baris bawah footer: hak cipta di kiri, kredit developer di kanan (sama dengan Rutusmaps) */
+.foot-bottom{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:22px;padding-top:18px;border-top:1px solid #333}
+.credit{display:flex}
+.credit-pill{display:inline-flex;align-items:center;gap:10px;padding:9px 18px;border:1px solid rgba(255,138,0,.3);border-radius:999px;background:linear-gradient(135deg,rgba(255,138,0,.12),rgba(255,255,255,.02));font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.05em;color:#cfcfcf;transition:border-color .25s,box-shadow .25s}
+.credit-pill:hover{border-color:rgba(255,138,0,.6);box-shadow:0 0 0 4px rgba(255,138,0,.1)}
+.credit-ico{width:16px;height:16px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.credit-handle{color:#fff;font-weight:600;letter-spacing:.03em}
+@media(max-width:640px){.foot-bottom{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

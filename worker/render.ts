@@ -13,6 +13,8 @@ export interface Ctx { env: Env; origin: string; settings: Settings; cats: Categ
 export const MARK = '<img class="mark" src="/logo-mark.png" alt="" width="371" height="320" decoding="async">';
 export const ld = (o: unknown) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="${esc(name)} — beranda"><img src="/logo.png" alt="${esc(name)}" width="720" height="195" decoding="async"></a>`;
+// Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
+const CREDIT = '<div class="credit" aria-label="Developed by @hndx07"><span class="credit-pill"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></span></div>';
 const isHex32 = (s?: string) => !!s && /^[a-f0-9]{32}$/i.test(s);
 
 // Gambar responsif dari R2 (Worker memilih AVIF/WebP lewat Cloudflare Images saat ?w=… diminta).
@@ -74,7 +76,7 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <footer class="foot"><div class="wrap"><div class="foot-top">${logoHtml(name)}<p>${esc(s.tagline || '')}</p></div>
 <nav class="foot-cats" aria-label="Kategori">${c.cats.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</nav>
 <nav class="foot-info" aria-label="Informasi"><a href="/tentang/">Tentang</a><a href="/kontak/">Kontak</a><a href="/kebijakan-privasi/">Kebijakan Privasi</a><a href="/pedoman-redaksi/">Pedoman Redaksi</a><a href="/sanggahan/">Sanggahan</a><a href="/feed.xml">RSS</a></nav>
-${soc ? `<nav class="foot-soc" aria-label="Media sosial">${soc}</nav>` : ''}<p class="copy">© ${new Date().getUTCFullYear()} ${esc(name)}. Semua hak dilindungi.</p></div></footer>
+${soc ? `<nav class="foot-soc" aria-label="Media sosial">${soc}</nav>` : ''}<div class="foot-bottom"><p class="copy">© ${new Date().getUTCFullYear()} ${esc(name)}. Semua hak dilindungi.</p>${CREDIT}</div></div></footer>
 <script src="/beacon.js" defer></script>${isHex32(c.env.CF_BEACON_TOKEN) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${c.env.CF_BEACON_TOKEN}"}'></script>` : ''}
 </body></html>`;
   return new Response(html, { status: p.status || 200, headers: { 'Content-Type': 'text/html; charset=utf-8',

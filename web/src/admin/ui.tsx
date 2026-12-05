@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { errMsg } from './api';
+import { LogoLoader } from './Loader';
 
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | null; err: string; loading: boolean; reload: () => void } {
   const [data, setData] = useState<T | null>(null), [err, setErr] = useState(''), [n, setN] = useState(0), [loading, setLoading] = useState(true);
@@ -11,7 +12,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | n
   }, [...deps, n]);
   return { data, err, loading, reload: () => setN(x => x + 1) };
 }
-export const Status = ({ err, loading }: { err: string; loading: boolean }): ReactNode => err ? <p className="err" role="alert">{err}</p> : loading ? <p className="dim">Memuat…</p> : null;
+export const Status = ({ err, loading }: { err: string; loading: boolean }): ReactNode => err ? <p className="err" role="alert">{err}</p> : loading ? <LogoLoader /> : null;
 
 export function Pager({ page, total, per, onPage }: { page: number; total: number; per: number; onPage: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / per));
@@ -27,5 +28,5 @@ export const delta = (cur: number, prev: number | null | undefined) => {
   if (prev == null) return null; if (prev === 0) return cur === 0 ? { t: '0%', up: true } : { t: 'baru', up: true };
   const p = ((cur - prev) / prev) * 100; return { t: `${p >= 0 ? '+' : ''}${p.toFixed(1).replace('.', ',')}%`, up: p >= 0 };
 };
-export const ACTION: Record<string, string> = { create: 'Membuat', update: 'Mengubah', delete: 'Menghapus', publish: 'Menerbitkan', unpublish: 'Menarik dari terbit', schedule: 'Menjadwalkan', archive: 'Mengarsipkan', upload: 'Mengunggah', cleanup: 'Membersihkan', login: 'Login', logout: 'Logout', setup_admin: 'Membuat akun admin' };
+export const ACTION: Record<string, string> = { create: 'Membuat', update: 'Mengubah', delete: 'Menghapus', publish: 'Menerbitkan', unpublish: 'Menarik dari terbit', schedule: 'Menjadwalkan', archive: 'Mengarsipkan', upload: 'Mengunggah', cleanup: 'Membersihkan', login: 'Login', logout: 'Logout', setup_admin: 'Membuat akun admin', access: 'Akses Cloudflare Access' };
 export const ENTITY: Record<string, string> = { article: 'Artikel', category: 'Kategori', tag: 'Tag', media: 'Media', settings: 'Pengaturan', redirect: 'Redirect', auth: 'Autentikasi' };

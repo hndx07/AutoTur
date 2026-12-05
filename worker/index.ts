@@ -1,8 +1,8 @@
-// Ototechpedia — Worker utama: routing publik (SSR), API admin, Better Auth, analytics, media, cron.
+// Ototechpedia — Worker utama: routing publik (SSR), API admin (Cloudflare Access), analytics, media, cron.
 import type { Env } from './env';
 import { secure } from './security';
 import { json } from './util';
-import { authRoute, requireAdmin, setupAdmin } from './auth';
+import { authRoute, requireAdmin } from './auth';
 import { admin } from './admin';
 import { collect, analyticsCleanup } from './analytics';
 import { serveMedia } from './media';
@@ -31,8 +31,7 @@ const handler = {
     const url = new URL(req.url), pathname = url.pathname;
     try {
       if (pathname === '/api/health') return json({ ok: true });
-      if (pathname === '/api/setup/admin') return setupAdmin(req, env);
-      if (pathname.startsWith('/api/auth/')) return authRoute(req, env);
+      if (pathname === '/api/setup/admin' || pathname.startsWith('/api/auth/')) return authRoute(); // login lama dipensiunkan → 410
       if (pathname === '/api/analytics/collect') return collect(req, env);
       if (pathname.startsWith('/api/admin/')) return admin(req, env, ctx, pathname.slice(11).split('/').filter(Boolean));
       if (pathname.startsWith('/api/')) return json({ error: 'not_found' }, 404);
