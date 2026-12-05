@@ -249,12 +249,14 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .hs-stage::before{top:0;opacity:.95}.hs-stage::after{top:44px;width:120px;opacity:.55}
 .hs-v .hs-track{display:block;position:relative;isolation:isolate;overflow:hidden;height:100%;scroll-snap-type:none;-webkit-user-select:none;user-select:none;cursor:grab}
 .hs-stage.is-drag .hs-track{cursor:grabbing}
-.hs-v .hs-slide{position:absolute;inset:0;height:auto;flex:none;visibility:hidden;will-change:transform;backface-visibility:hidden}
+.hs-v .hs-slide{position:absolute;inset:0;height:auto;flex:none;visibility:hidden;will-change:clip-path}
 .hs-v .hs-slide:first-child{visibility:visible}
 /* sedikit gelap pada slide yang sedang bergeser (kedalaman) */
 .hs-v .hs-slide::after{content:"";position:absolute;inset:0;z-index:3;background:#010c28;opacity:var(--dim,0);pointer-events:none}
-/* media 20% lebih lebar: bergeser lebih lambat dari slide (paralaks) */
-.hs-v .hs-media{inset:0 -10%;will-change:transform}
+/* media 20% lebih tinggi: bergeser berlawanan arah tirai (paralaks) */
+.hs-v .hs-media{inset:-10% 0;will-change:transform}
+/* garis cahaya di tepi tirai */
+.hs-edge{position:absolute;left:0;right:0;top:0;height:3px;z-index:4;pointer-events:none;opacity:0;will-change:transform,opacity;background:linear-gradient(90deg,transparent,var(--accent) 14%,var(--accent) 86%,transparent);box-shadow:0 0 18px 3px rgba(255,138,0,.6),0 -30px 46px -12px rgba(255,138,0,.4)}
 .hs-v .hs-media img{transform:scale(1.04);transition:transform 7s linear;-webkit-user-drag:none}
 .hs-v .is-active .hs-media img{transform:scale(1.1)}
 /* teks: muncul cepat saat slide menjadi aktif (jeda antar-baris minimal) */
