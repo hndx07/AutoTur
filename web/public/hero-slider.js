@@ -11,7 +11,7 @@
   var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var header = document.querySelector('.top');
   var K = 7.5; // % tinggi media: jarak paralaks gambar (media diperbesar 20% sehingga tak ada celah)
-  var hdr = 72, H = 0, step = 0, P = 0, cur = -1, ticking = false, touching = false, idleT = 0, annT = 0, cache = [];
+  var hdr = 72, H = 0, step = 0, P = 0, dir = 1, cur = -1, ticking = false, touching = false, idleT = 0, annT = 0, cache = [];
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var pad = function (i) { return (i < 9 ? '0' : '') + (i + 1); };
   var ico = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
@@ -56,7 +56,7 @@
   function measure() {
     hdr = header ? Math.round(header.getBoundingClientRect().height) : 0;
     root.style.setProperty('--hdr', hdr + 'px');
-    H = stage.offsetHeight; step = Math.max(360, Math.round(H * 0.8));
+    H = stage.offsetHeight; step = Math.max(320, Math.round(H * 0.6));
     root.style.height = (H + (n - 1) * step) + 'px';
     render();
   }
@@ -69,6 +69,7 @@
   function render() {
     var raw = (hdr - root.getBoundingClientRect().top) / step, p = clamp(raw, 0, n - 1);
     if (reduce) p = Math.round(p);
+    if (p > P) dir = 1; else if (p < P) dir = -1;
     P = p;
     for (var i = 0; i < n; i++) {
       var r = i === 0 ? 1 : clamp(p - (i - 1), 0, 1),   // seberapa jauh tirai slide ini sudah turun
@@ -119,12 +120,13 @@
   /* ---------- Scroll, snap magnetik, resize ---------- */
   function snap() {
     if (touching || P <= 0.001 || P >= n - 1 - 0.001) return;
-    var a = Math.round(P); if (Math.abs(P - a) < 0.01) return;
-    scrollToY(topOf(a));
+    var f = Math.floor(P), a = dir >= 0 ? (P - f > 0.12 ? f + 1 : f) : (P - f < 0.88 ? f : f + 1);
+    if (Math.abs(P - a) < 0.01) return;
+    scrollToY(topOf(a)); // satu gulir kecil sudah cukup: tirai langsung turun penuh
   }
   function onScroll() {
     if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; render(); }); }
-    clearTimeout(idleT); if (!reduce) idleT = setTimeout(snap, 160);
+    clearTimeout(idleT); if (!reduce) idleT = setTimeout(snap, 90);
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('touchstart', function () { touching = true; }, { passive: true });

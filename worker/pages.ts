@@ -4,7 +4,7 @@ import type { Category, Settings } from '../shared/types';
 import { esc, fmtDate, fmtDateShort, excerptOf, SLUG_RE } from '../shared/text';
 import { renderMarkdown } from '../shared/markdown';
 import { popularAll, articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
-import { HISTORY_SLUG, loadHistory } from './history';
+import { HISTORY_SLUG, loadHistory, popularHistory } from './history';
 import type { HistoryEvent } from '../shared/history';
 import { ASSET_V, card, catChips, brandSlide, heroSlide, img, latestNews, layout, pager, sajianKami, socialLinks, type Ctx, type Page, adSlot, adsOn } from './render';
 import { infoPage, INFO_PATHS } from './infoPages';
@@ -30,7 +30,7 @@ const crumbHtml = (items: [string, string?][]) => `<nav class="crumbs" aria-labe
 
 
 // ---------- Sejarah otomotif ----------
-// Artikel sejarah hanya tampil di halaman khusus /sejarah/ (linimasa + daftar artikel; isinya disunting dari panel admin), tidak di beranda.
+// Artikel sejarah tidak bercampur dengan daftar umum; di beranda tampil sebagai section tersendiri (slider 10 artikel sejarah terpopuler), selengkapnya di /sejarah/ (linimasa + daftar artikel; isinya disunting dari panel admin).
 const timeline = (events: HistoryEvent[]) => `<ol class="tl">${events.map(e => `<li><span class="tl-y">${esc(e.year_label)}</span><h3>${esc(e.title)}</h3>${e.body ? `<p>${esc(e.body)}</p>` : ''}</li>`).join('')}</ol>`;
 
 async function historyPage(c: Ctx, url: URL): Promise<Page> {
@@ -54,8 +54,10 @@ async function home(c: Ctx, url: URL): Promise<Page> {
     return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || '', path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page < archivePages(total) ? `/?page=${page + 1}` : undefined,
       body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total - HOME_N + PER, PER)}</div>` };
   }
-  let slides = await featuredList(c.env, 6);
-  if (!slides.length) slides = await listLive(c.env, { limit: 5 }); // belum ada "unggulan": pakai artikel terbaru agar tirai tetap hidup
+  let slides = await featuredList(c.env, 1);
+  if (!slides.length) slides = await listLive(c.env, { limit: 1 }); // belum ada "unggulan": pakai artikel terbaru agar tirai tetap hidup
+  const hasHist = c.cats.some(x => x.slug === HISTORY_SLUG);
+  const [histList, histMeta] = hasHist ? await Promise.all([popularHistory(c.env, 10), loadHistory(c.env, s)]) : [[] as Card[], null];
   const [latest, popular, evergreen, total] = await Promise.all([
     listLive(c.env, { limit: HOME_N }), popularAll(c.env, 6).catch(e => { console.error('popular', e); return [] as Card[]; }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
   ]);
@@ -68,6 +70,7 @@ ${latest.length ? latestNews(latest[0], latest.slice(1), { title: 'Berita Terbar
 ${popular.length ? `<section class="wrap sect" id="terpopuler" aria-labelledby="terpopuler-h"><div class="sec-head"><h2 class="h-sec" id="terpopuler-h">Terpopuler</h2></div><div class="grid">${popular.map(a => card(a)).join('')}</div></section>` : ''}
 ${latest.length ? adSlot(s, 'ads_slot_home') : ''}
 ${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}
+${histMeta ? `<section class="hist hist-home" id="sejarah" aria-labelledby="sejarah-h"><div class="wrap hist-top"><div class="hist-intro"><span class="eyebrow">Sejarah</span><h2 id="sejarah-h">${esc(histMeta.title)}</h2><p>${esc(histMeta.intro)}</p><a class="btn" href="/${HISTORY_SLUG}/">Lihat linimasa lengkap<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div></div>${histList.length ? `<div class="wrap hist-cards"><div class="hsl" aria-roledescription="carousel" aria-label="Artikel sejarah terpopuler"><div class="hsl-track" tabindex="0">${histList.map(a => `<div class="hsl-item">${card(a)}</div>`).join('')}</div></div></div>` : ''}</section>` : ''}
 <script src="/history-slider.js?v=${ASSET_V}" defer></script>`;
   return { title: `${name} — ${s.tagline || ''}`.replace(/ — $/, ''), desc: s.description || '', path: '/', body, ogImage: slides[0]?.cover_key || null,
     ld: [{ '@context': 'https://schema.org', '@graph': [orgLd(c), { '@type': 'WebSite', '@id': `${c.origin}/#website`, url: c.origin + '/', name, inLanguage: 'id-ID', publisher: { '@id': `${c.origin}/#organization` },
