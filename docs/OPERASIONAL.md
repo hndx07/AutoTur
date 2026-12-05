@@ -42,3 +42,12 @@ Jadwalkan uji restore ke environment terpisah sebelum launch (kriteria penerimaa
 
 ## 6. Migrasi data Supabase lama
 Skema lama diarsipkan di `archive/supabase/`. Konten RUtusDev (layanan/leads/billing) tidak relevan untuk portal media dan tidak dimigrasikan.
+
+## Pemecahan masalah: Dashboard / Statistik Galat 500
+Penyebab paling umum: migrasi D1 belum dijalankan di database produksi (`wrangler deploy` tidak menjalankan migrasi), sehingga tabel `analytics_*` tidak ada.
+- Worker kini membuat tabel analytics yang hilang secara otomatis (idempoten) dan Dashboard tetap tampil dengan pesan bila statistik belum terbaca.
+- Tetap jalankan `npm run db:migrate:remote` (sudah menjadi bagian `npm run deploy`) agar skema D1 resmi dan tercatat.
+- Bila Galat 500 muncul lagi, pesannya kini menyebut tabel/kolom yang hilang atau meminta `wrangler tail` untuk melihat log.
+
+## Pembuat Prompt (admin)
+Menu **Konten → Pembuat Prompt** membuat prompt untuk AI agent (artikel baru, SEO artikel yang sudah ada, kategori). Murni sisi-klien: tidak menyimpan data dan tidak memanggil AI. Hasil AI berupa blok Markdown berpenanda `@@ Nama Kolom` yang sama dengan label kolom Editor.

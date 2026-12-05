@@ -10,11 +10,12 @@ import Stats from './Stats';
 import Logs from './Logs';
 import Settings from './Settings';
 import Profile from './Profile';
+import PromptTool from './PromptTool';
 import { Icon, Mark, NAV_GROUPS, TAB_ICON } from './icons';
 import { LogoLoader } from './Loader';
 import type { Me } from './Profile';
 
-const LABEL: Record<string, string> = { ringkasan: 'Ringkasan', artikel: 'Artikel', taksonomi: 'Kategori & Tag', media: 'Media Library', seo: 'SEO & Sitemap', statistik: 'Statistik Pengunjung', log: 'Log Aktivitas', pengaturan: 'Pengaturan', keamanan: 'Keamanan & Akses' };
+const LABEL: Record<string, string> = { ringkasan: 'Ringkasan', artikel: 'Artikel', taksonomi: 'Kategori & Tag', media: 'Media Library', prompt: 'Pembuat Prompt', seo: 'SEO & Sitemap', statistik: 'Statistik Pengunjung', log: 'Log Aktivitas', pengaturan: 'Pengaturan', keamanan: 'Keamanan & Akses' };
 // Rute berbasis hash (#artikel, #artikel/<id>, #artikel-baru) agar SPA tetap satu halaman tanpa router. #profil = nama lama untuk #keamanan.
 const parse = () => { const h = location.hash.replace(/^#/, ''), [a, b] = h.split('/'); return { tab: a === 'profil' ? 'keamanan' : a || 'ringkasan', id: b || null }; };
 
@@ -44,6 +45,7 @@ export default function App() {
   else if (tab === 'artikel') view = <Articles onNew={() => go('artikel-baru')} onEdit={i => go('artikel/' + i)} />;
   else if (tab === 'taksonomi') view = <Taxonomy />;
   else if (tab === 'media') view = <MediaLibrary />;
+  else if (tab === 'prompt') view = <PromptTool />;
   else if (tab === 'seo') view = <Seo />;
   else if (tab === 'statistik') view = <Stats />;
   else if (tab === 'log') view = <Logs />;

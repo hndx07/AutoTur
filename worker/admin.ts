@@ -49,7 +49,9 @@ export async function admin(req: Request, env: Env, ctx: ExecutionContext, parts
     console.error('admin', res, e);
     const msg = String((e as Error)?.message || '');
     if (/UNIQUE|constraint/i.test(msg)) return json({ error: 'conflict' }, 409);
-    return json({ error: 'server' }, 500);
+    // Tabel/kolom hilang = migrasi D1 belum dijalankan di database ini. Pesan ini hanya terlihat oleh admin (rute sudah lolos Cloudflare Access).
+    if (/no such (table|column)/i.test(msg)) return json({ error: 'server', detail: `Skema database belum lengkap (${msg.replace(/^.*?(no such (?:table|column):? ?[\w.]+).*$/is, '$1')}). Jalankan: npm run db:migrate:remote` }, 500);
+    return json({ error: 'server', detail: `Terjadi kesalahan di server (${res}). Lihat log Worker (wrangler tail) untuk rinciannya.` }, 500);
   }
   return bad();
 }

@@ -4,6 +4,34 @@ import type { Env } from './env';
 import { json, clientIp, overLimit, sameOrigin, sha256Hex } from './util';
 import { wibDay } from '../shared/text';
 
+
+// ---------- Pemulihan skema ----------
+// Penyebab umum Galat 500 di Dashboard/Statistik: `wrangler deploy` TIDAK menjalankan migrasi D1, sehingga tabel analytics_* belum ada di
+// database produksi ("no such table"). Statement di bawah identik dengan db/migrations/0003_analytics.sql dan idempoten (IF NOT EXISTS).
+const SCHEMA = [
+  'CREATE TABLE IF NOT EXISTS analytics_daily (day TEXT PRIMARY KEY NOT NULL, pageviews INTEGER NOT NULL DEFAULT 0, visitors INTEGER NOT NULL DEFAULT 0, sessions INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS analytics_pages_daily (day TEXT NOT NULL, path TEXT NOT NULL, pageviews INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, path))',
+  "CREATE TABLE IF NOT EXISTS analytics_sources_daily (day TEXT NOT NULL, source TEXT NOT NULL, host TEXT NOT NULL DEFAULT '', sessions INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, source, host))",
+  'CREATE TABLE IF NOT EXISTS analytics_devices_daily (day TEXT NOT NULL, device TEXT NOT NULL, visitors INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, device))',
+  'CREATE TABLE IF NOT EXISTS analytics_countries_daily (day TEXT NOT NULL, country TEXT NOT NULL, visitors INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, country))',
+  "CREATE TABLE IF NOT EXISTS analytics_visitors_daily (day TEXT NOT NULL, vhash TEXT NOT NULL, last_ts INTEGER NOT NULL, last_path TEXT NOT NULL DEFAULT '', PRIMARY KEY (day, vhash))",
+];
+let schemaReady: Promise<void> | null = null;
+/** Pastikan tabel analytics ada. Dijalankan paling banyak sekali per isolate; bila gagal, percobaan berikutnya diulang. */
+export function ensureAnalyticsSchema(env: Env): Promise<void> {
+  if (!schemaReady) schemaReady = env.DB.batch(SCHEMA.map(q => env.DB.prepare(q))).then(() => undefined, e => { schemaReady = null; throw e; });
+  return schemaReady;
+}
+const isMissingTable = (e: unknown) => /no such table|no such column/i.test(String((e as Error)?.message || e));
+/** Jalankan kueri analytics; bila tabel belum ada, buat lalu ulangi sekali. */
+async function withSchema<T>(env: Env, fn: () => Promise<T>): Promise<T> {
+  try { return await fn(); } catch (e) {
+    if (!isMissingTable(e)) throw e;
+    await ensureAnalyticsSchema(env);
+    return fn();
+  }
+}
+
 const SESSION_GAP = 30 * 60 * 1000;
 const BOT = /bot|crawl|spider|slurp|bing|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python|java\/|go-http|axios|node-fetch|httpclient|scrapy/i;
 const SEARCH = /(^|\.)(google|bing|duckduckgo|yahoo|yandex|ecosia|baidu|brave|startpage|qwant)\./i;
@@ -38,7 +66,8 @@ export async function collect(req: Request, env: Env): Promise<Response> {
     if (h && h !== site) { host = h.slice(0, 80); source = SEARCH.test(h) ? 'Organic Search' : SOCIAL.test(h) ? 'Social' : 'Referral'; if (source !== 'Referral') host = h.replace(/^(m|l|lm|mobile)\./, ''); } } catch { /* abaikan */ } }
 
   const vhash = (await sha256Hex(`${env.ANALYTICS_SALT}|${day}|${ip}|${ua}`)).slice(0, 24);
-  const prev = await env.DB.prepare('SELECT last_ts, last_path FROM analytics_visitors_daily WHERE day = ? AND vhash = ?').bind(day, vhash).first<{ last_ts: number; last_path: string }>();
+  let prev: { last_ts: number; last_path: string } | null = null;
+  try { prev = await withSchema(env, () => env.DB.prepare('SELECT last_ts, last_path FROM analytics_visitors_daily WHERE day = ? AND vhash = ?').bind(day, vhash).first<{ last_ts: number; last_path: string }>()); } catch (e) { console.error('collect', e); return no(); }
   if (prev && prev.last_path === path && now - prev.last_ts < 3000) return no(); // dedup: muat ulang/ganda dalam 3 detik
   const nv = prev ? 0 : 1, ns = !prev || now - prev.last_ts > SESSION_GAP ? 1 : 0;
   const ts = new Date(now).toISOString(), db = env.DB;
@@ -53,13 +82,14 @@ export async function collect(req: Request, env: Env): Promise<Response> {
     const cc = String((req.cf as unknown as { country?: string } | undefined)?.country || '').toUpperCase();
     if (/^[A-Z]{2}$/.test(cc) && cc !== 'XX') st.push(db.prepare('INSERT INTO analytics_countries_daily (day, country, visitors) VALUES (?,?,1) ON CONFLICT(day, country) DO UPDATE SET visitors = visitors + 1').bind(day, cc));
   }
-  await db.batch(st);
+  try { await withSchema(env, () => db.batch(st)); } catch (e) { console.error('collect', e); } // pengukuran tidak boleh membuat halaman publik gagal
   return no();
 }
 
 // Retensi: dedup 2 hari; agregat 400 hari (~13 bulan).
 export async function analyticsCleanup(env: Env) {
   const d2 = wibDay(Date.now() - 2 * 864e5), d400 = wibDay(Date.now() - 400 * 864e5);
+  await ensureAnalyticsSchema(env);
   await env.DB.batch([
     env.DB.prepare('DELETE FROM analytics_visitors_daily WHERE day < ?').bind(d2),
     ...['analytics_daily', 'analytics_pages_daily', 'analytics_sources_daily', 'analytics_devices_daily', 'analytics_countries_daily'].map(t => env.DB.prepare(`DELETE FROM ${t} WHERE day < ?`).bind(d400)),
@@ -79,7 +109,8 @@ async function totals(env: Env, from: string, to: string) {
   return { series, total: t };
 }
 
-export async function analyticsSummary(env: Env, url: URL): Promise<Response> {
+export const analyticsSummary = (env: Env, url: URL): Promise<Response> => withSchema(env, () => analyticsSummaryRaw(env, url));
+async function analyticsSummaryRaw(env: Env, url: URL): Promise<Response> {
   const today = wibDay();
   let to = url.searchParams.get('to') || today, from = url.searchParams.get('from') || addDays(to, -6);
   if (!DAY_RE.test(from) || !DAY_RE.test(to) || from > to) return json({ error: 'range' }, 400);
@@ -146,8 +177,16 @@ export async function dashboardSummary(env: Env): Promise<Response> {
     env.DB.prepare('SELECT a.id, a.title, a.status, a.updated_at, a.published_at, c.name AS category_name, c.slug AS category_slug, a.slug FROM articles a JOIN categories c ON c.id = a.category_id ORDER BY a.updated_at DESC LIMIT 6').all(),
   ]);
   const today = wibDay(), s7 = addDays(today, -6), p7 = addDays(today, -13), p7e = addDays(today, -7);
-  const [cur, prv] = await Promise.all([totals(env, s7, today), totals(env, p7, p7e)]);
+  // Lalu lintas bersifat tambahan: bila tabel analytics bermasalah, Dashboard tetap tampil (angka 0 + pesan), bukan Galat 500.
+  const zero = { pageviews: 0, visitors: 0, sessions: 0 };
+  let traffic: { current: typeof zero; previous: typeof zero; series: { day: string; pageviews: number; visitors: number; sessions: number }[]; from: string; to: string; error?: string };
+  try {
+    const [cur, prv] = await withSchema(env, () => Promise.all([totals(env, s7, today), totals(env, p7, p7e)]));
+    traffic = { current: cur.total, previous: prv.total, series: cur.series, from: s7, to: today };
+  } catch (e) {
+    console.error('dashboard traffic', e);
+    traffic = { current: zero, previous: zero, series: [], from: s7, to: today, error: 'Data statistik belum dapat dibaca. Jalankan `npm run db:migrate:remote` lalu muat ulang.' };
+  }
   const [cats, media] = await Promise.all([q('SELECT COUNT(*) n FROM categories'), q('SELECT COUNT(*) n FROM media')]);
-  return json({ status: Object.fromEntries(byStatus.results.map(x => [x.status, x.n])), published_30d: pub30?.n ?? 0, categories: cats, media, recent: recent.results,
-    traffic: { current: cur.total, previous: prv.total, series: cur.series, from: s7, to: today } });
+  return json({ status: Object.fromEntries(byStatus.results.map(x => [x.status, x.n])), published_30d: pub30?.n ?? 0, categories: cats, media, recent: recent.results, traffic });
 }

@@ -7,7 +7,7 @@ import { Icon } from './icons';
 
 interface Sum { status: Record<string, number>; published_30d: number; categories: number; media: number;
   recent: { id: string; title: string; status: ArticleStatus; updated_at: string; category_name: string }[];
-  traffic: { current: { pageviews: number; visitors: number; sessions: number }; previous: { pageviews: number; visitors: number; sessions: number }; series: { day: string; visitors: number; pageviews: number }[]; from: string; to: string } }
+  traffic: { current: { pageviews: number; visitors: number; sessions: number }; previous: { pageviews: number; visitors: number; sessions: number }; series: { day: string; visitors: number; pageviews: number }[]; from: string; to: string; error?: string } }
 
 export default function Dashboard({ onNav, onEdit }: { onNav: (k: string) => void; onEdit: (id: string) => void }) {
   const { data: d, err, loading } = useLoad(() => api<Sum>('summary'), []);
@@ -19,6 +19,7 @@ export default function Dashboard({ onNav, onEdit }: { onNav: (k: string) => voi
     <>
       <div className="ph"><div><h1>Dashboard Ototechpedia</h1><p className="dim">Ringkasan konten dan jangkauan situs (7 hari terakhir, WIB). Angka statistik berasal dari kunjungan nyata (bukan contoh).</p></div>
         <div className="qa"><button onClick={() => onNav('artikel-baru')}><Icon n="plus" s={14} />Artikel baru</button><button className="dk" onClick={() => onNav('statistik')}><Icon n="chart" s={14} />Statistik</button></div></div>
+      {t.error && <p className="note2" role="status">{t.error}</p>}
       <div className="kpis">
         {kpi('Pengunjung (estimasi)', t.current.visitors, t.previous.visitors, 'user')}
         {kpi('Pageviews', t.current.pageviews, t.previous.pageviews, 'trend')}
