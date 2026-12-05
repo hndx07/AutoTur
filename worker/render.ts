@@ -16,7 +16,7 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261205s';
+export const ASSET_V = '20261205t';
 /** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
 export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
 /** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
@@ -96,7 +96,7 @@ export function brandSlide(name: string, tagline: string, cats: { slug: string; 
 <p class="bd-h">Lebih Paham Kendaraan.<br><em>Lebih Cerdas Berkendara.</em></p>
 <p class="bd-p">${esc(tagline || 'Berita, tutorial, teknologi, dan panduan otomotif untuk perjalanan Anda.')}</p>
 <a class="btn bd-cta" href="#terbaru">Jelajahi Artikel<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>
-${cats.length ? `<nav class="bd-cats" aria-label="Kategori">${cats.map((x, i) => `<a href="/${esc(x.slug)}/" style="--i:${i}">${catIcon(x.slug)}<span>${esc(x.name)}</span></a>`).join('')}</nav>` : ''}</div></article>`;
+</div></article>`;
 }
 
 /** Satu slide hero (beranda). Gambar penuh dengan keterangan di atas scrim gelap. */

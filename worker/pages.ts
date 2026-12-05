@@ -67,8 +67,8 @@ async function home(c: Ctx, url: URL): Promise<Page> {
   ]);
   const nSl = slides.length + 1, tag = s.tagline || 'Berita, tutorial, dan panduan otomotif';
   const hero = `<section class="hs${slides.length ? ' hs-pre' : ' hs-solo'}" aria-roledescription="carousel" aria-label="Sorotan"><h1 class="sr">${esc(name)} — ${esc(tag)}</h1><div class="hs-track">${brandSlide(name, s.tagline || '', c.cats, nSl)}${slides.map((a, i) => heroSlide(a, i + 1, nSl)).join('')}</div></section>${slides.length ? `<script src="/hero-slider.js?v=${ASSET_V}" defer></script>` : ''}`;
-  const body = `${hero}
-${sajianKami(c.cats)}
+  const body = `<div class="hs-pin">${hero}
+${sajianKami(c.cats)}</div>
 ${latest.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
 ${latest.length ? latestNews(latest[0], latest.slice(1), { title: 'Berita Terbaru', more: total > HOME_N ? '/?page=2' : undefined }) : ''}
 ${popular.length ? `<section class="wrap sect" id="terpopuler" aria-labelledby="terpopuler-h"><div class="sec-head"><h2 class="h-sec" id="terpopuler-h">Terpopuler</h2></div><div class="grid">${popular.map(a => card(a)).join('')}</div></section>` : ''}
