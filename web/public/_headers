@@ -3,10 +3,10 @@
   Cache-Control: public, max-age=31536000, immutable
   X-Content-Type-Options: nosniff
 /ototechpedia.css
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=300, must-revalidate
   X-Content-Type-Options: nosniff
 /hero-slider.js
-  Cache-Control: public, max-age=3600
+  Cache-Control: public, max-age=300, must-revalidate
   X-Content-Type-Options: nosniff
 /beacon.js
   Cache-Control: public, max-age=3600

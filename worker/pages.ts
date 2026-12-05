@@ -4,7 +4,7 @@ import type { Category, Settings } from '../shared/types';
 import { esc, fmtDate, fmtDateShort, excerptOf, SLUG_RE } from '../shared/text';
 import { renderMarkdown } from '../shared/markdown';
 import { articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
-import { card, heroSlide, img, layout, pager, socialLinks, type Ctx, type Page } from './render';
+import { ASSET_V, card, heroSlide, img, layout, pager, socialLinks, type Ctx, type Page } from './render';
 import { infoPage, INFO_PATHS } from './infoPages';
 import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } from './sitemap';
 import { clientIp, overLimit } from './util';
@@ -36,7 +36,7 @@ async function home(c: Ctx, url: URL): Promise<Page> {
     listLive(c.env, { limit: PER }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
   ]);
   const hero = slides.length
-    ? `<section class="hs" aria-roledescription="carousel" aria-label="Artikel unggulan"><h1 class="sr">${esc(name)} — ${esc(s.tagline || 'Berita, tutorial, dan panduan otomotif')}</h1><div class="hs-track">${slides.map((a, i) => heroSlide(a, i, slides.length)).join('')}</div></section><script src="/hero-slider.js" defer></script>`
+    ? `<section class="hs" aria-roledescription="carousel" aria-label="Artikel unggulan"><h1 class="sr">${esc(name)} — ${esc(s.tagline || 'Berita, tutorial, dan panduan otomotif')}</h1><div class="hs-track">${slides.map((a, i) => heroSlide(a, i, slides.length)).join('')}</div></section><script src="/hero-slider.js?v=${ASSET_V}" defer></script>`
     : `<section class="hero"><div class="wrap hero-in"><div class="hero-tx"><h1>Lebih Paham Kendaraan.<br><em>Lebih Cerdas Berkendara.</em></h1>
 <p>Berita, tutorial, teknologi, dan panduan otomotif untuk perjalanan Anda.</p><a class="btn" href="#terbaru">Jelajahi Artikel<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
 <div class="hero-art" aria-hidden="true"><img src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div></div></section>`;
@@ -143,7 +143,7 @@ export async function pages(req: Request, env: Env, ctx: ExecutionContext, path:
 
   const settings = await loadSettings(env);
   const ver = settings.content_version || '1', cacheable = !/^\/(cari)\//.test(path);
-  const cache = caches.default, key = new Request(`https://cache.internal/v${ver}${path}${path === '/' || /^\/[^/]+\/$/.test(path) ? url.search : ''}`);
+  const cache = caches.default, key = new Request(`https://cache.internal/v${ver}-${ASSET_V}${path}${path === '/' || /^\/[^/]+\/$/.test(path) ? url.search : ''}`);
   if (cacheable) { const hit = await cache.match(key); if (hit) return hit; }
   const c = await ctxOf(env, req, settings);
   const res = await route(c, req, url, path);

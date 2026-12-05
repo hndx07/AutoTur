@@ -15,6 +15,8 @@ export const ld = (o: unknown) => `<script type="application/ld+json">${JSON.str
 export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="${esc(name)} — beranda"><img src="/logo.png" alt="${esc(name)}" width="720" height="195" decoding="async"></a>`;
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
+/** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
+export const ASSET_V = '20261205b';
 const isHex32 = (s?: string) => !!s && /^[a-f0-9]{32}$/i.test(s);
 
 // Gambar responsif dari R2 (Worker memilih AVIF/WebP lewat Cloudflare Images saat ?w=… diminta).
@@ -75,7 +77,7 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/ototechpedia.css">${(p.ld || []).map(ld).join('')}</head><body>
+<link rel="stylesheet" href="/ototechpedia.css?v=${ASSET_V}">${(p.ld || []).map(ld).join('')}</head><body>
 <a class="skip" href="#isi">Langsung ke konten</a>
 <header class="top"><div class="wrap bar">${logoHtml(name)}
 <input type="checkbox" id="mn" class="mn-t" aria-label="Buka menu"><label for="mn" class="mn-b" aria-hidden="true"><i></i></label>
@@ -86,7 +88,7 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <nav class="foot-cats" aria-label="Kategori">${c.cats.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</nav>
 <nav class="foot-info" aria-label="Informasi"><a href="/tentang/">Tentang</a><a href="/kontak/">Kontak</a><a href="/kebijakan-privasi/">Kebijakan Privasi</a><a href="/pedoman-redaksi/">Pedoman Redaksi</a><a href="/sanggahan/">Sanggahan</a><a href="/feed.xml">RSS</a></nav>
 ${soc ? `<nav class="foot-soc" aria-label="Media sosial">${soc}</nav>` : ''}<div class="foot-bottom"><p class="copy">© ${new Date().getUTCFullYear()} ${esc(name)}. Semua hak dilindungi.</p>${CREDIT}</div></div></footer>
-<script src="/beacon.js" defer></script>${isHex32(c.env.CF_BEACON_TOKEN) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${c.env.CF_BEACON_TOKEN}"}'></script>` : ''}
+<script src="/beacon.js?v=${ASSET_V}" defer></script>${isHex32(c.env.CF_BEACON_TOKEN) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${c.env.CF_BEACON_TOKEN}"}'></script>` : ''}
 </body></html>`;
   return new Response(html, { status: p.status || 200, headers: { 'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': p.status === 404 || p.noindex ? 'no-store' : 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' } });

@@ -49,6 +49,7 @@ const handler = {
       if (pathname.startsWith('/media/') && (req.method === 'GET' || req.method === 'HEAD')) return serveMedia(req, env, ctx, pathname.slice(7));
       if (pathname === '/.well-known/security.txt') return new Response(SECURITY_TXT(publicOrigin(req, env)), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
 
+      if (/^\/(ototechpedia\.css|beacon\.js|hero-slider\.js)$/.test(pathname)) return env.ASSETS.fetch(req); // jaring pengaman bila run_worker_first tidak mengecualikannya
       const pg = await pages(req, env, ctx, pathname);
       if (pg) return pg;
     } catch (e) { console.error(e); return json({ error: 'server' }, 500); }
