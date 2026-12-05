@@ -16,7 +16,7 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261205t';
+export const ASSET_V = '20261206a';
 /** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
 export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
 /** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
@@ -174,7 +174,7 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/ototechpedia.css?v=${ASSET_V}">${hasAds ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(s.ads_client)}" crossorigin="anonymous"></script>` : ''}${(p.ld || []).map(ld).join('')}</head><body>
+<link rel="stylesheet" href="/ototechpedia.css?v=${ASSET_V}">${hasAds ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(s.ads_client)}" crossorigin="anonymous"></script><script async src="https://fundingchoicesmessages.google.com/i/${esc(s.ads_client.replace('ca-', ''))}?ps=${esc(s.ads_client.replace('ca-', ''))}"></script>` : ''}${(p.ld || []).map(ld).join('')}</head><body>
 <a class="skip" href="#isi">Langsung ke konten</a>
 <header class="top"><div class="wrap bar">${logoHtml(name)}
 <input type="checkbox" id="mn" class="mn-t" aria-label="Buka menu"><label for="mn" class="mn-b" aria-hidden="true"><i></i></label>
@@ -186,8 +186,8 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <nav class="fg" aria-label="Kategori"><h2 class="fh">Kategori</h2><ul>${c.cats.map(x => `<li><a href="/${esc(x.slug)}/">${esc(x.name)}</a></li>`).join('')}</ul></nav>
 <nav class="fg" aria-label="Redaksi"><h2 class="fh">Redaksi</h2><ul><li><a href="/tentang/">Tentang</a></li><li><a href="/kontak/">Kontak</a></li><li><a href="/pedoman-redaksi/">Pedoman Redaksi</a></li></ul></nav>
 <nav class="fg" aria-label="Sumber"><h2 class="fh">Sumber</h2><ul><li><a href="/cari/">Cari Artikel</a></li><li><a href="/feed.xml">RSS</a></li><li><a href="/sitemap.xml">Peta Situs</a></li></ul></nav>
-<nav class="fg" aria-label="Legal"><h2 class="fh">Legal</h2><ul><li><a href="/kebijakan-privasi/">Kebijakan Privasi</a></li><li><a href="/sanggahan/">Sanggahan</a></li></ul></nav></div>
-${fsoc ? `<ul class="foot-soc" aria-label="Media sosial">${fsoc}</ul>` : ''}<div class="foot-bottom"><p class="copy">© ${new Date().getUTCFullYear()} ${esc(name)}</p>${CREDIT}</div>${wordmark(name)}</div></footer>
+<nav class="fg" aria-label="Legal"><h2 class="fh">Legal</h2><ul><li><a href="/kebijakan-privasi/">Kebijakan Privasi</a></li><li><a href="/sanggahan/">Sanggahan</a></li>${adsOn(s) ? '<li><a href="/kebijakan-privasi/#iklan" data-fc-revoke>Cookie &amp; Iklan</a></li>' : ''}</ul></nav></div>
+${fsoc ? `<ul class="foot-soc" aria-label="Media sosial">${fsoc}</ul>` : ''}<div class="foot-bottom"><p class="copy">© ${new Date().getUTCFullYear()} ${esc(name)}${adsOn(s) ? ' · Situs ini menayangkan iklan Google AdSense yang dapat memakai cookie. <a href="/kebijakan-privasi/#iklan" data-fc-revoke>Pelajari &amp; atur pilihan</a>.' : ''}</p>${CREDIT}</div>${wordmark(name)}</div></footer>
 <script src="/beacon.js?v=${ASSET_V}" defer></script>${hasAds ? `<script src="/ads-init.js?v=${ASSET_V}" defer></script>` : ''}${isHex32(c.env.CF_BEACON_TOKEN) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${c.env.CF_BEACON_TOKEN}"}'></script>` : ''}
 </body></html>`;
   return new Response(html, { status: p.status || 200, headers: { 'Content-Type': 'text/html; charset=utf-8', ...(hasAds ? { 'X-Ads': '1' } : {}),

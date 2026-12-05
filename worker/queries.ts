@@ -76,9 +76,9 @@ export async function search(env: Env, q: string, limit = 20): Promise<Card[]> {
 export interface Full {
   id: string; title: string; slug: string; excerpt: string; content: string; status: string; published_at: string | null; updated_at: string; author_name: string; sources: string;
   seo_title: string | null; seo_description: string | null; canonical_url: string | null; category_id: string; category_name: string; category_slug: string;
-  cover_key: string | null; cover_w: number | null; cover_h: number | null; cover_alt: string; cover_caption: string; og_key: string | null; tags: Tag[]; minutes: number;
+  cover_key: string | null; cover_w: number | null; cover_h: number | null; cover_alt: string; cover_caption: string; cover_credit: string; og_key: string | null; tags: Tag[]; minutes: number;
 }
-const FULL = `SELECT a.*, c.name AS category_name, c.slug AS category_slug, m.object_key AS cover_key, m.width AS cover_w, m.height AS cover_h, m.alt_text AS cover_alt, m.caption AS cover_caption, o.object_key AS og_key
+const FULL = `SELECT a.*, c.name AS category_name, c.slug AS category_slug, m.object_key AS cover_key, m.width AS cover_w, m.height AS cover_h, m.alt_text AS cover_alt, m.caption AS cover_caption, m.credit AS cover_credit, o.object_key AS og_key
   FROM articles a JOIN categories c ON c.id = a.category_id LEFT JOIN media m ON m.id = a.cover_media_id LEFT JOIN media o ON o.id = a.og_media_id`;
 async function hydrate(env: Env, r: any): Promise<Full> {
   const tags = await env.DB.prepare('SELECT t.id, t.name, t.slug FROM tags t JOIN article_tags x ON x.tag_id = t.id WHERE x.article_id = ? ORDER BY t.name').bind(r.id).all<Tag>();

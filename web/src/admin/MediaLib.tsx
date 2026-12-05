@@ -35,7 +35,7 @@ export default function MediaLibrary() {
   const { data, err, loading, reload } = useLoad(() => api<Page>('media?page=' + page), [page]);
   const save = async () => {
     if (!sel) return;
-    try { await api('media/' + sel.id, { method: 'PUT', json: { alt_text: sel.alt_text, caption: sel.caption, is_public: sel.is_public } }); setMsg('Tersimpan.'); setSel(null); reload(); } catch (e) { setMsg(errMsg(e)); }
+    try { await api('media/' + sel.id, { method: 'PUT', json: { alt_text: sel.alt_text, caption: sel.caption, credit: sel.credit || '', is_public: sel.is_public } }); setMsg('Tersimpan.'); setSel(null); reload(); } catch (e) { setMsg(errMsg(e)); }
   };
   const del = async (m: MediaRow) => {
     if (!window.confirm('Hapus gambar ini secara permanen?')) return;
@@ -56,6 +56,7 @@ export default function MediaLibrary() {
         <p className="dim">Diunggah {fmtDateShort(sel.created_at)} · {sel.mime_type} · {kb(sel.size_bytes)}</p>
         <label>Teks alternatif (alt)<input value={sel.alt_text} maxLength={200} onChange={e => setSel({ ...sel, alt_text: e.target.value })} /></label>
         <label>Keterangan (caption)<input value={sel.caption} maxLength={300} onChange={e => setSel({ ...sel, caption: e.target.value })} /></label>
+        <label>Atribusi (fotografer / sumber / lisensi)<input value={sel.credit || ''} maxLength={200} onChange={e => setSel({ ...sel, credit: e.target.value })} /></label>
         <label className="chk"><input type="checkbox" checked={!!sel.is_public} onChange={e => setSel({ ...sel, is_public: e.target.checked ? 1 : 0 })} />Dapat diakses publik</label>
         <label>Tempel di artikel (Markdown)<input readOnly value={`![${sel.alt_text}](/media/${sel.object_key})`} onFocus={e => e.target.select()} /></label>
         <div className="row"><button onClick={save}>Simpan</button><button className="g danger" onClick={() => del(sel)}>Hapus</button></div>

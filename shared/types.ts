@@ -6,7 +6,7 @@ export interface Category { id: string; name: string; slug: string; description:
 export interface Tag { id: string; name: string; slug: string }
 export interface MediaRow {
   id: string; object_key: string; mime_type: string; size_bytes: number; width: number | null; height: number | null;
-  alt_text: string; caption: string; is_public: number; created_at: string; used_in?: number;
+  alt_text: string; caption: string; credit?: string; is_public: number; created_at: string; used_in?: number;
 }
 export interface ArticleRow {
   id: string; title: string; slug: string; excerpt: string; content: string;

@@ -85,12 +85,12 @@ export async function mediaUpload(env: Env, req: Request, url: URL, me: { id: st
       .bind(id, key, t.mime, data.length, t.w, t.h, alt, '', nowIso()).run();
   } catch (e) { await env.MEDIA.delete(key); throw e; }
   await log(env, me.id, 'upload', 'media', id, 'success', { bytes: data.length, original_bytes: original });
-  return json({ id, object_key: key, mime_type: t.mime, size_bytes: data.length, width: t.w, height: t.h, alt_text: alt, caption: '', is_public: 1 }, 201);
+  return json({ id, object_key: key, mime_type: t.mime, size_bytes: data.length, width: t.w, height: t.h, alt_text: alt, caption: '', credit: '', is_public: 1 }, 201);
 }
 
 export async function mediaUpdate(env: Env, req: Request, me: { id: string }, id: string, ctx: ExecutionContext) {
   const b = (await req.json().catch(() => null)) as any; if (!b) return json({ error: 'body' }, 400);
-  const r = await env.DB.prepare('UPDATE media SET alt_text = ?, caption = ?, is_public = ? WHERE id = ?').bind(clean(b.alt_text, 200), clean(b.caption, 300), b.is_public === 0 || b.is_public === false ? 0 : 1, id).run();
+  const r = await env.DB.prepare('UPDATE media SET alt_text = ?, caption = ?, credit = ?, is_public = ? WHERE id = ?').bind(clean(b.alt_text, 200), clean(b.caption, 300), clean(b.credit, 200), b.is_public === 0 || b.is_public === false ? 0 : 1, id).run();
   if (!r.meta.changes) return json({ error: 'not_found' }, 404);
   await log(env, me.id, 'update', 'media', id); await bumpContent(env, ctx);
   return json({ ok: true });

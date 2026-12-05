@@ -54,10 +54,17 @@ export default function Editor({ id: initialId, onClose }: { id: string | null; 
     setF(prev => ({ ...prev, ...patch })); setDirty(true); setView('tulis');
     return { filled, warnings };
   };
+  const saveCredit = async () => {
+    if (!f.cover) return;
+    try {
+      await api('media/' + f.cover.id, { method: 'PUT', json: { alt_text: f.cover.alt_text || '', caption: f.cover.caption || '', credit: f.cover.credit || '', is_public: f.cover.is_public } });
+      setMsg({ t: 'Atribusi gambar sampul disimpan di Media Library.' });
+    } catch (e) { setMsg({ t: errMsg(e), bad: true }); }
+  };
   const applyAlt = async () => {
     if (!f.cover || !pendingAlt) return;
     try {
-      await api('media/' + f.cover.id, { method: 'PUT', json: { alt_text: pendingAlt, caption: f.cover.caption || '', is_public: f.cover.is_public } });
+      await api('media/' + f.cover.id, { method: 'PUT', json: { alt_text: pendingAlt, caption: f.cover.caption || '', credit: f.cover.credit || '', is_public: f.cover.is_public } });
       setF(p => ({ ...p, cover: p.cover ? { ...p.cover, alt_text: pendingAlt } : p.cover })); setPendingAlt(''); setMsg({ t: 'Teks alternatif gambar sampul diperbarui di Media Library.' });
     } catch (e) { setMsg({ t: errMsg(e), bad: true }); }
   };
@@ -115,7 +122,7 @@ export default function Editor({ id: initialId, onClose }: { id: string | null; 
     requestAnimationFrame(() => el.focus());
   };
   const insertImage = (m: MediaRow) => {
-    const el = ta.current, snippet = `\n\n![${m.alt_text || ''}](/media/${m.object_key}${m.caption ? ` "${m.caption.replace(/"/g, '')}"` : ''})\n\n`, p = el ? el.selectionStart : f.content.length;
+    const el = ta.current, snippet = `\n\n![${m.alt_text || ''}](/media/${m.object_key}${(m.caption || m.credit) ? ` "${[m.caption, m.credit ? 'Foto: ' + m.credit : ''].filter(Boolean).join(' · ').replace(/"/g, '')}"` : ''})\n\n`, p = el ? el.selectionStart : f.content.length;
     set('content', f.content.slice(0, p) + snippet + f.content.slice(p));
   };
   const preview = useMemo(() => renderMarkdown(f.content).html, [f.content]);
@@ -175,6 +182,9 @@ export default function Editor({ id: initialId, onClose }: { id: string | null; 
             {f.cover?.object_key ? <img className="mprev" src={`/media/${f.cover.object_key}?w=640`} alt={f.cover.alt_text} /> : f.cover ? <p className="dim">Sampul terpasang.</p> : <p className="dim">Belum ada sampul.</p>}
             {pendingAlt && <div className="note2"><b>Alt dari AI:</b> “{pendingAlt}”{f.cover ? <div className="row"><button className="g" onClick={applyAlt}>Terapkan ke gambar sampul</button></div> : <small className="block">Pilih gambar sampul dulu, lalu terapkan.</small>}</div>}
             {f.cover && !f.cover.alt_text && f.cover.object_key && <small className="warn-t">Gambar ini belum punya teks alternatif (isi di Media Library).</small>}
+            {f.cover?.object_key && <><label>Atribusi gambar (fotografer / sumber / lisensi)<input value={f.cover.credit || ''} maxLength={200} placeholder="mis. Toyota Indonesia / CC BY 2.0" onChange={e => setF(p => ({ ...p, cover: p.cover ? { ...p.cover, credit: e.target.value } : p.cover }))} /></label>
+              <div className="row"><button className="g" onClick={saveCredit}>Simpan atribusi</button></div>
+              {!f.cover.credit && <small className="warn-t">Atribusi kosong. Isi bila gambar bukan milik sendiri (tampil sebagai “Foto: …” di bawah gambar).</small>}</>}
             <div className="row"><button className="g" onClick={() => setPicker('cover')}>{f.cover ? 'Ganti' : 'Pilih gambar'}</button>{f.cover && <button className="g" onClick={() => set('cover', null)}>Lepas</button>}</div>
             <label>Gambar Open Graph (opsional)<small className="dim">{f.og ? 'Terpasang' : 'Kosong = pakai sampul'}</small></label>
             <div className="row"><button className="g" onClick={() => setPicker('og')}>{f.og ? 'Ganti' : 'Pilih'}</button>{f.og && <button className="g" onClick={() => set('og', null)}>Lepas</button>}</div></section>
