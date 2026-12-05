@@ -39,6 +39,14 @@ export async function popularLive(env: Env, categorySlug: string, n = 10): Promi
     WHERE ${LIVE.replace('?', '?2')} AND c.slug = ?3 ORDER BY COALESCE(v.pv, 0) DESC, a.published_at DESC LIMIT ?4`).bind(`/${categorySlug}/%`, now(), categorySlug, n).all();
   return r.results.map(toCard);
 }
+/** Artikel terpopuler seluruh situs: pageviews 30 hari terakhir (analytics_pages_daily); tanpa data → urut terbaru. */
+export async function popularAll(env: Env, n = 6, days = 30): Promise<Card[]> {
+  const since = new Date(Date.now() + 7 * 3600e3 - days * 86400e3).toISOString().slice(0, 10);
+  const r = await env.DB.prepare(`${CARD.replace('SELECT a.id,', 'SELECT COALESCE(v.pv, 0) AS pv, a.id,')}
+    LEFT JOIN (SELECT path, SUM(pageviews) AS pv FROM analytics_pages_daily WHERE day >= ?1 GROUP BY path) v ON v.path = '/' || c.slug || '/' || a.slug || '/'
+    WHERE ${LIVE.replace('?', '?2')} ORDER BY COALESCE(v.pv, 0) DESC, a.published_at DESC LIMIT ?3`).bind(since, now(), n).all();
+  return r.results.map(toCard);
+}
 export async function countLive(env: Env, o: { categoryId?: string; tagId?: string; exclude?: string[] } = {}): Promise<number> {
   const where = [LIVE], bind: unknown[] = [now()];
   if (o.categoryId) { where.push('a.category_id = ?'); bind.push(o.categoryId); }

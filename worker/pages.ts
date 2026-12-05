@@ -3,15 +3,18 @@ import type { Env } from './env';
 import type { Category, Settings } from '../shared/types';
 import { esc, fmtDate, fmtDateShort, excerptOf, SLUG_RE } from '../shared/text';
 import { renderMarkdown } from '../shared/markdown';
-import { articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
+import { popularAll, articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
 import { HISTORY_SLUG, loadHistory, popularHistory } from './history';
 import type { HistoryEvent } from '../shared/history';
-import { ASSET_V, card, catChips, heroSlide, img, layout, pager, sajianKami, socialLinks, type Ctx, type Page, adSlot, adsOn } from './render';
+import { ASSET_V, card, catChips, heroSlide, img, latestNews, layout, pager, sajianKami, socialLinks, type Ctx, type Page, adSlot, adsOn } from './render';
 import { infoPage, INFO_PATHS } from './infoPages';
 import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } from './sitemap';
 import { clientIp, overLimit } from './util';
 
 const PER = 12;
+const HOME_N = 7; // beranda: 1 artikel utama + 6 daftar ringkas; halaman arsip (?page=2) melanjutkan dari artikel ke-8
+const archiveOffset = (page: number) => HOME_N + (page - 2) * PER;
+const archivePages = (total: number) => 1 + Math.max(0, Math.ceil((total - HOME_N) / PER));
 const pageNo = (u: URL) => { const n = Math.floor(Number(u.searchParams.get('page'))); return n >= 1 ? Math.min(n, 10000) : 1; };
 const withPage = (base: string, p: number) => (p > 1 ? `${base}?page=${p}` : base);
 const SAFETY = 'Pekerjaan pada kendaraan berisiko: mesin panas, bahan bakar, aki, dan komponen bergerak dapat menyebabkan cedera. Pastikan kendaraan terparkir aman dan mesin mati, gunakan perlengkapan pelindung, dan serahkan pekerjaan yang di luar kemampuan Anda kepada bengkel resmi atau mekanik berpengalaman.';
@@ -51,13 +54,13 @@ async function historyPage(c: Ctx, url: URL): Promise<Page> {
 async function home(c: Ctx, url: URL): Promise<Page> {
   const page = pageNo(url), s = c.settings, name = s.site_name || 'Ototechpedia';
   if (page > 1) {
-    const [list, total] = await Promise.all([listLive(c.env, { limit: PER, offset: (page - 1) * PER }), countLive(c.env)]);
-    return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || '', path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page * PER < total ? `/?page=${page + 1}` : undefined,
-      body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total, PER)}</div>` };
+    const [list, total] = await Promise.all([listLive(c.env, { limit: PER, offset: archiveOffset(page) }), countLive(c.env)]);
+    return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || '', path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page < archivePages(total) ? `/?page=${page + 1}` : undefined,
+      body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total - HOME_N + PER, PER)}</div>` };
   }
   const slides = await featuredList(c.env, 10);
-  const [latest, evergreen, total, sejarah, hist] = await Promise.all([
-    listLive(c.env, { limit: PER }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
+  const [latest, popular, evergreen, total, sejarah, hist] = await Promise.all([
+    listLive(c.env, { limit: HOME_N }), popularAll(c.env, 6).catch(e => { console.error('popular', e); return [] as Card[]; }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
     popularHistory(c.env, 10), loadHistory(c.env, c.settings),
   ]);
   const hero = slides.length
@@ -68,7 +71,8 @@ async function home(c: Ctx, url: URL): Promise<Page> {
   const body = `${hero}
 ${sajianKami(c.cats)}
 ${slides.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
-${latest.length ? `<section class="wrap sect" id="terbaru" aria-labelledby="terbaru-h"><div class="sec-head"><h2 class="h-sec" id="terbaru-h">Terbaru di ${esc(name)}</h2>${total > PER ? '<a class="more-l" href="/?page=2">Lihat semua</a>' : ''}</div><div class="grid">${latest.map(a => card(a)).join('')}</div>${pager('/', 1, total, PER)}</section>` : ''}
+${latest.length ? latestNews(latest[0], latest.slice(1), { title: 'Berita Terbaru', more: total > HOME_N ? '/?page=2' : undefined }) : ''}
+${popular.length ? `<section class="wrap sect" id="terpopuler" aria-labelledby="terpopuler-h"><div class="sec-head"><h2 class="h-sec" id="terpopuler-h">Terpopuler</h2></div><div class="grid">${popular.map(a => card(a)).join('')}</div></section>` : ''}
 ${latest.length ? adSlot(s, 'ads_slot_home') : ''}
 ${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}
 ${historySlider(hist.title, hist.intro, sejarah)}`;

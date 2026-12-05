@@ -1,7 +1,7 @@
 // Kerangka HTML halaman publik (SSR): head SEO lengkap, header, footer. Tanpa tautan login admin.
 import type { Env } from './env';
 import type { Category, Settings } from '../shared/types';
-import { esc, fmtDateShort } from '../shared/text';
+import { esc, fmtDateShort, timeAgo } from '../shared/text';
 import type { Card } from './queries';
 
 export interface Page {
@@ -16,7 +16,7 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261205g';
+export const ASSET_V = '20261205h';
 /** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
 export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
 /** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
@@ -96,6 +96,21 @@ export function card(a: Card, o: { big?: boolean; eager?: boolean } = {}): strin
   return `<article class="card${o.big ? ' card-big' : ''}"><a class="card-media" href="${href}" tabindex="-1" aria-hidden="true">${media}</a><span class="tag-cat">${esc(a.category_name)}</span>
 <div class="card-body"><h${o.big ? 2 : 3} class="card-title"><a href="${href}">${esc(a.title)}</a></h${o.big ? 2 : 3}>${o.big ? `<p class="card-ex">${esc(a.excerpt)}</p>` : ''}
 <p class="meta"><time datetime="${esc(a.published_at)}">${fmtDateShort(a.published_at)}</time><span>${a.minutes} mnt baca</span></p></div></article>`;
+}
+
+const CLOCK = '<svg class="clk" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+/** Bagian "Berita Terbaru": daftar ringkas (thumbnail kecil) di kiri + artikel utama besar di kanan. Mobile: artikel utama dulu, lalu daftar. */
+export function latestNews(feature: Card, list: Card[], opt: { title: string; more?: string }): string {
+  const href = (a: Card) => `/${esc(a.category_slug)}/${esc(a.slug)}/`;
+  const thumb = (a: Card) => a.cover_key ? img(a.cover_key, a.cover_alt || a.title, { w: a.cover_w, h: a.cover_h, sizes: '(min-width:900px) 128px, 96px' }) : `<span class="ph" aria-hidden="true">${MARK}</span>`;
+  const item = (a: Card, i: number) => `<li class="ln-i"><a class="ln-th" href="${href(a)}" tabindex="-1" aria-hidden="true">${thumb(a)}</a><div class="ln-tx"><h3 class="ln-t"><a href="${href(a)}">${esc(a.title)}</a></h3>${i === 0 ? `<p class="ln-ago"><time datetime="${esc(a.published_at)}">${esc(timeAgo(a.published_at))}</time></p>` : ''}<p class="ln-rd">${CLOCK}<span>${a.minutes} mnt baca</span></p></div></li>`;
+  const media = feature.cover_key ? img(feature.cover_key, feature.cover_alt || feature.title, { w: feature.cover_w, h: feature.cover_h, sizes: '(min-width:900px) 560px, 100vw' }) : `<span class="ph" aria-hidden="true">${MARK}</span>`;
+  const author = feature.author_name;
+  return `<section class="wrap sect ln" id="terbaru" aria-labelledby="terbaru-h"><div class="ln-grid">
+<article class="ln-feat"><a class="ln-fm" href="${href(feature)}" tabindex="-1" aria-hidden="true">${media}</a>
+<a class="ln-cat" href="/${esc(feature.category_slug)}/">${esc(feature.category_name)}</a><h2 class="ln-ft"><a href="${href(feature)}">${esc(feature.title)}</a></h2>${feature.excerpt ? `<p class="ln-fx">${esc(feature.excerpt)}</p>` : ''}
+${author ? `<p class="ln-by">Oleh ${esc(author)}</p>` : ''}<p class="ln-rd">${CLOCK}<span>${feature.minutes} mnt baca</span></p></article>
+<div class="ln-list"><h2 class="ln-h" id="terbaru-h">${esc(opt.title)}</h2><ul>${list.map(item).join('')}</ul>${opt.more ? `<a class="more-l" href="${esc(opt.more)}">Lihat semua berita</a>` : ''}</div></div></section>`;
 }
 
 export function pager(base: string, page: number, total: number, per: number): string {

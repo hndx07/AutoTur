@@ -38,3 +38,15 @@ export const wibDay = (t: number | Date = Date.now()) => new Date(+t + 7 * 3600e
 // "datetime-local" (waktu dinding WIB) ↔ ISO UTC.
 export const wibLocalToIso = (local: string) => { const d = new Date(local + ':00+07:00'); return isNaN(+d) ? null : d.toISOString(); };
 export const isoToWibLocal = (iso: string | null | undefined) => (iso ? new Date(+new Date(iso) + 7 * 3600e3).toISOString().slice(0, 16) : '');
+
+/** Waktu relatif ("8 jam lalu"); lebih dari 7 hari memakai tanggal singkat. */
+export function timeAgo(iso: string | null | undefined, nowMs = Date.now()): string {
+  if (!iso) return '';
+  const t = +new Date(iso); if (isNaN(t)) return '';
+  const s = Math.max(0, Math.round((nowMs - t) / 1000));
+  if (s < 60) return 'baru saja';
+  if (s < 3600) return `${Math.floor(s / 60)} menit lalu`;
+  if (s < 86400) return `${Math.floor(s / 3600)} jam lalu`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} hari lalu`;
+  return fmtDateShort(iso);
+}
