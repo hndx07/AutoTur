@@ -315,3 +315,59 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
   .hs-edge,.hs-cue i::after{display:none}
   .hs-v .hs-cap .tag-cat,.hs-v .hs-title,.hs-v .hs-ex,.hs-v .hs-cap .meta{transform:none!important}
 }
+
+/* ===== Slide brand (pembuka beranda) =====
+   Urutan (murni CSS, sekali putar saat dimuat): logo berputar masuk + cincin orbit → wordmark muncul huruf demi huruf →
+   judul & tombol → ikon kategori muncul bergantian. Keadaan akhir = gaya dasar; keyframe hanya mengatur keadaan awal,
+   sehingga prefers-reduced-motion cukup mematikan animasi. Memakai properti transform individual (rotate/scale/translate)
+   agar animasi masuk, mengambang, dan hover tidak saling menimpa. */
+.hs-brand{--e:cubic-bezier(.16,.84,.24,1);background:#fff}
+.hs-bg{background:radial-gradient(52% 46% at 50% 34%,rgba(255,138,0,.13),transparent 72%),radial-gradient(40% 40% at 88% 92%,rgba(11,42,102,.07),transparent 70%),linear-gradient(180deg,#fff,var(--surface))}
+.hs-brand-in{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(6px,1.5vh,14px);padding:clamp(18px,3vh,36px) 16px clamp(104px,15vh,124px)}
+.hs-brand-in>*{flex:none}
+.bd-art{position:relative;display:grid;place-items:center;flex:none;height:clamp(110px,23vh,260px);aspect-ratio:1}
+.bd-art::before{content:"";position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,138,0,.28),rgba(255,138,0,0));animation:bd-glow 5s ease-in-out 1.6s infinite alternate}
+.bd-mark{position:relative;height:76%;width:auto;filter:drop-shadow(0 16px 24px rgba(1,22,64,.2));animation:bd-in 1.6s var(--e) .1s both,bd-float 6s ease-in-out 1.8s infinite}
+.bd-ring{position:absolute;border-radius:50%;pointer-events:none}
+.bd-r1{inset:3%;border:1.5px dashed rgba(1,22,64,.22);animation:bd-ring 1.1s ease .25s both,bd-spin 48s linear 1.4s infinite}
+.bd-r2{inset:-3%;background:conic-gradient(from 0deg,rgba(255,138,0,0) 0 58%,rgba(255,176,74,.55) 82%,#FF8A00 100%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:bd-ring 1.1s ease .35s both,bd-spin 10s linear 1.5s infinite}
+.bd-word{position:relative;display:flex;justify-content:center;overflow:hidden;padding:.06em .12em .1em;font:900 clamp(2rem,min(8.6vw,7.4vh),4rem)/1.05 var(--display);font-stretch:92%;letter-spacing:-.01em}
+.bd-w1{color:var(--ink)}.bd-w2{color:var(--accent)}
+.bd-l{display:inline-block;animation:bd-letter .8s var(--e) calc(1.15s + var(--i)*.05s) both}
+.bd-word::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.9) 50%,transparent 60%);transform:translateX(-130%);animation:bd-shine 1.2s ease 2.5s 1 both}
+.bd-h{font:800 clamp(1.25rem,4.4vw,2.6rem)/1.1 var(--display);font-stretch:92%;letter-spacing:-.015em;color:var(--ink);animation:bd-up .9s var(--e) 2s both}
+.bd-h em{font-style:normal;color:var(--accent)}
+.bd-p{display:none;max-width:52ch;color:var(--muted);font-size:1.05rem;animation:bd-up .9s var(--e) 2.15s both}
+@media(min-height:860px){.bd-p{display:block}}
+.bd-cta{margin-top:clamp(2px,.8vh,8px);animation:bd-up .9s var(--e) 2.3s both}
+.bd-cats{display:flex;align-items:center;gap:10px;width:100%;max-width:min(940px,100%);margin-top:clamp(4px,1.4vh,14px);overflow-x:auto;scrollbar-width:none;padding:4px 34px 8px 2px;scroll-snap-type:x proximity}
+.bd-cats::-webkit-scrollbar{display:none}
+.bd-cats a:first-child{margin-left:auto}.bd-cats a:last-child{margin-right:auto}
+.bd-cats a{flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-weight:700;font-size:13.5px;line-height:1;padding:5px 15px 5px 5px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.92);box-shadow:0 1px 2px rgba(1,22,64,.06);transition:border-color .2s,box-shadow .2s,transform .2s;animation:bd-pop .7s cubic-bezier(.34,1.45,.5,1) calc(2.5s + var(--i)*.075s) both}
+.bd-cats a:hover,.bd-cats a:focus-visible{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 8px 18px rgba(255,138,0,.24)}
+@media(min-width:900px){.bd-cats{flex-wrap:wrap;justify-content:center;overflow:visible;padding:4px 0 8px;max-width:min(880px,calc(100% - 160px))}.bd-cats a:first-child{margin-left:0}.bd-cats a:last-child{margin-right:0}}
+@media(max-height:640px){.bd-art{height:clamp(96px,22vh,140px)}.bd-h{font-size:1.15rem}}
+@keyframes bd-in{from{opacity:0;rotate:-240deg;scale:.4}55%{opacity:1}to{opacity:1;rotate:0deg;scale:1}}
+@keyframes bd-float{50%{translate:0 -7px}}
+@keyframes bd-glow{from{opacity:.55;scale:.92}to{opacity:1;scale:1.06}}
+@keyframes bd-ring{from{opacity:0;scale:.55}to{opacity:1;scale:1}}
+@keyframes bd-spin{to{rotate:360deg}}
+@keyframes bd-letter{from{opacity:0;translate:0 105%}}
+@keyframes bd-shine{to{transform:translateX(130%)}}
+@keyframes bd-up{from{opacity:0;translate:0 18px}}
+@keyframes bd-pop{from{opacity:0;translate:0 14px;scale:.72}}
+/* tanpa JS: slide brand berdiri sendiri (tinggi layar) */
+.hs-solo{background:#fff}.hs-solo .hs-track{display:block;overflow:visible}.hs-solo .hs-slide{height:max(500px,calc(100svh - 72px))}
+/* kontrol slider berganti ke warna gelap saat slide brand (terang) sedang aktif */
+.hs-stage .hs-tick,.hs-stage .hs-cue,.hs-stage .hs-cnt{transition:color .35s}
+.hs-stage.is-light .hs-tick,.hs-stage.is-light .hs-cnt{color:var(--ink)}
+.hs-stage.is-light .hs-tick b,.hs-stage.is-light .hs-cnt,.hs-stage.is-light .hs-cue{text-shadow:none}
+.hs-stage.is-light .hs-tick i{background:rgba(1,22,64,.22)}.hs-stage.is-light .hs-tick:hover i{background:rgba(1,22,64,.5)}
+.hs-stage.is-light .hs-cue{color:var(--ink)}.hs-stage.is-light .hs-cue i{border-color:rgba(1,22,64,.65)}
+.hs-stage.is-light .hs-ui button{border-color:rgba(1,22,64,.3);background:rgba(255,255,255,.85);color:var(--ink)}
+.hs-stage.is-light .hs-ui button:hover{background:var(--accent);border-color:var(--accent)}
+.hs-stage.is-light .hs-next{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+  .bd-art::before,.bd-mark,.bd-ring,.bd-l,.bd-h,.bd-p,.bd-cta,.bd-cats a{animation:none!important}
+  .bd-word::after{display:none}
+}

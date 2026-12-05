@@ -6,7 +6,7 @@ import { renderMarkdown } from '../shared/markdown';
 import { popularAll, articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
 import { HISTORY_SLUG, loadHistory } from './history';
 import type { HistoryEvent } from '../shared/history';
-import { ASSET_V, card, catChips, heroSlide, img, latestNews, layout, pager, sajianKami, socialLinks, type Ctx, type Page, adSlot, adsOn } from './render';
+import { ASSET_V, card, catChips, brandSlide, heroSlide, img, latestNews, layout, pager, sajianKami, socialLinks, type Ctx, type Page, adSlot, adsOn } from './render';
 import { infoPage, INFO_PATHS } from './infoPages';
 import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } from './sitemap';
 import { clientIp, overLimit } from './util';
@@ -54,15 +54,13 @@ async function home(c: Ctx, url: URL): Promise<Page> {
     return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || '', path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page < archivePages(total) ? `/?page=${page + 1}` : undefined,
       body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total - HOME_N + PER, PER)}</div>` };
   }
-  const slides = await featuredList(c.env, 6);
+  let slides = await featuredList(c.env, 6);
+  if (!slides.length) slides = await listLive(c.env, { limit: 5 }); // belum ada "unggulan": pakai artikel terbaru agar tirai tetap hidup
   const [latest, popular, evergreen, total] = await Promise.all([
     listLive(c.env, { limit: HOME_N }), popularAll(c.env, 6).catch(e => { console.error('popular', e); return [] as Card[]; }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
   ]);
-  const hero = slides.length
-    ? `<section class="hs${slides.length > 1 ? ' hs-pre' : ''}" aria-roledescription="carousel" aria-label="Artikel unggulan"><h1 class="sr">${esc(name)} — ${esc(s.tagline || 'Berita, tutorial, dan panduan otomotif')}</h1><div class="hs-track">${slides.map((a, i) => heroSlide(a, i, slides.length)).join('')}</div></section><script src="/hero-slider.js?v=${ASSET_V}" defer></script>`
-    : `<section class="hero"><div class="wrap hero-in"><div class="hero-tx"><h1>Lebih Paham Kendaraan.<br><em>Lebih Cerdas Berkendara.</em></h1>
-<p>Berita, tutorial, teknologi, dan panduan otomotif untuk perjalanan Anda.</p><a class="btn" href="#terbaru">Jelajahi Artikel<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
-<div class="hero-art" aria-hidden="true"><img src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div></div></section>`;
+  const nSl = slides.length + 1, tag = s.tagline || 'Berita, tutorial, dan panduan otomotif';
+  const hero = `<section class="hs${slides.length ? ' hs-pre' : ' hs-solo'}" aria-roledescription="carousel" aria-label="Sorotan"><h1 class="sr">${esc(name)} — ${esc(tag)}</h1><div class="hs-track">${brandSlide(name, s.tagline || '', c.cats, nSl)}${slides.map((a, i) => heroSlide(a, i + 1, nSl)).join('')}</div></section>${slides.length ? `<script src="/hero-slider.js?v=${ASSET_V}" defer></script>` : ''}`;
   const body = `${hero}
 ${sajianKami(c.cats)}
 ${latest.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}

@@ -1,4 +1,4 @@
-/* Hero beranda "tirai turun" — hanya Pilihan Editor, digerakkan oleh scroll.
+/* Hero beranda "tirai turun" — slide brand + sorotan artikel, digerakkan oleh scroll.
    Hero menempel (sticky) di layar selama pengunjung menggulir; setiap gulir ke bawah menurunkan slide berikutnya
    seperti tirai yang menutupi slide lama (wipe atas→bawah) dengan paralaks gambar, garis cahaya di tepi tirai, dan teks bertahap.
    Scroll tetap NATIVE (roda, trackpad, sentuh, scrollbar, keyboard) — tidak ada pembajakan scroll, jadi di mobile halaman tak pernah "terkunci".
@@ -16,7 +16,7 @@
   var pad = function (i) { return (i < 9 ? '0' : '') + (i + 1); };
   var ico = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
   var UP = ico('<path d="m6 15 6-6 6 6"/>'), DOWN = ico('<path d="m6 9 6 6 6-6"/>');
-  var titleOf = function (s) { var a = s.querySelector('.hs-title a'); return a ? a.textContent : ''; };
+  var titleOf = function (s) { var a = s.querySelector('.hs-title a'); return a ? a.textContent : (s.getAttribute('data-title') || ''); };
   function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
   function btn(label, html, fn, cls) { var b = mk('button', cls, html); b.type = 'button'; b.setAttribute('aria-label', label); b.addEventListener('click', fn); return b; }
 
@@ -27,18 +27,19 @@
   [].forEach.call(track.querySelectorAll('a,img'), function (el) { el.draggable = false; });
   slides.forEach(function (s, i) {
     s.style.zIndex = String(i + 1); s.setAttribute('inert', '');
-    s.appendChild(mk('span', 'hs-no', pad(i))).setAttribute('aria-hidden', 'true');
+    if (!s.classList.contains('hs-brand')) s.appendChild(mk('span', 'hs-no', pad(i))).setAttribute('aria-hidden', 'true');
     cache.push({});
   });
   track.setAttribute('aria-live', 'off');
 
+  stage.classList.add('is-light');
   var edge = mk('i', 'hs-edge'); edge.setAttribute('aria-hidden', 'true');
   var cue = mk('span', 'hs-cue', '<i></i><b>Gulir</b>'); cue.setAttribute('aria-hidden', 'true');
 
   // Rel nomor (kanan): isian tiap tanda mengikuti posisi gulir
-  var rail = mk('div', 'hs-rail'); rail.setAttribute('role', 'group'); rail.setAttribute('aria-label', 'Pilihan editor');
+  var rail = mk('div', 'hs-rail'); rail.setAttribute('role', 'group'); rail.setAttribute('aria-label', 'Sorotan');
   var ticks = slides.map(function (s, i) {
-    var t = btn('Pilihan editor ' + (i + 1) + ': ' + titleOf(s), '<b>' + pad(i) + '</b><i></i>', function () { goTo(i, true); }, 'hs-tick');
+    var t = btn('Sorotan ' + (i + 1) + ': ' + titleOf(s), '<b>' + pad(i) + '</b><i></i>', function () { goTo(i, true); }, 'hs-tick');
     rail.appendChild(t); return t;
   });
   // Kontrol bawah + kartu berikutnya
@@ -94,6 +95,7 @@
       if (i === a) s.removeAttribute('inert'); else s.setAttribute('inert', '');
     });
     ticks.forEach(function (t, i) { t.setAttribute('aria-current', i === a ? 'true' : 'false'); });
+    stage.classList.toggle('is-light', slides[a].classList.contains('hs-brand'));
     cnt.firstChild.textContent = pad(a);
     up.disabled = a === 0;
     var last = a === n - 1, j = last ? 0 : a + 1, im = slides[j].querySelector('.hs-media img'), src = im ? (im.currentSrc || im.getAttribute('src')) : '';
@@ -111,7 +113,7 @@
   }
   function announce(ms) {
     clearTimeout(annT); if (!ms) return;
-    annT = setTimeout(function () { live.textContent = 'Pilihan editor ' + (cur + 1) + ' dari ' + n + ': ' + titleOf(slides[cur]); }, ms);
+    annT = setTimeout(function () { live.textContent = 'Sorotan ' + (cur + 1) + ' dari ' + n + ': ' + titleOf(slides[cur]); }, ms);
   }
 
   /* ---------- Scroll, snap magnetik, resize ---------- */
