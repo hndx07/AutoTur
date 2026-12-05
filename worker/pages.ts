@@ -6,7 +6,7 @@ import { renderMarkdown } from '../shared/markdown';
 import { articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
 import { HISTORY_SLUG, loadHistory, popularHistory } from './history';
 import type { HistoryEvent } from '../shared/history';
-import { ASSET_V, card, catChips, heroSlide, img, layout, pager, socialLinks, type Ctx, type Page } from './render';
+import { ASSET_V, card, catChips, heroSlide, img, layout, pager, sajianKami, socialLinks, type Ctx, type Page } from './render';
 import { infoPage, INFO_PATHS } from './infoPages';
 import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } from './sitemap';
 import { clientIp, overLimit } from './util';
@@ -31,7 +31,7 @@ const crumbHtml = (items: [string, string?][]) => `<nav class="crumbs" aria-labe
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 const historySlider = (title: string, intro: string, cards: Card[]) => `<section class="hist hist-home" aria-labelledby="sejarah-h"><div class="wrap hist-top"><div class="hist-intro"><span class="eyebrow">Sejarah</span><h2 id="sejarah-h">${esc(title)}</h2>
 <p>${esc(intro)}</p><a class="btn" href="/sejarah/">Jelajahi halaman sejarah${ARROW}</a></div></div>
-${cards.length ? `<div class="wrap hsl" aria-roledescription="carousel" aria-label="Artikel sejarah terpopuler"><div class="hsl-track" tabindex="0">${cards.map((a, i) => `<div class="hsl-item" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${cards.length}">${card(a)}</div>`).join('')}</div></div><script src="/history-slider.js?v=${ASSET_V}" defer></script>` : ''}</section>`;
+${cards.length ? `<div class="wrap hsl" aria-roledescription="carousel" aria-label="Artikel sejarah terpopuler"><div class="hsl-track" tabindex="0">${cards.map((a, i) => `<div class="hsl-item" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${cards.length}">${card(a)}</div>`).join('')}</div></div>` : ''}</section><script src="/history-slider.js?v=${ASSET_V}" defer></script>`;
 const timeline = (events: HistoryEvent[]) => `<ol class="tl">${events.map(e => `<li><span class="tl-y">${esc(e.year_label)}</span><h3>${esc(e.title)}</h3>${e.body ? `<p>${esc(e.body)}</p>` : ''}</li>`).join('')}</ol>`;
 
 async function historyPage(c: Ctx, url: URL): Promise<Page> {
@@ -66,7 +66,7 @@ async function home(c: Ctx, url: URL): Promise<Page> {
 <p>Berita, tutorial, teknologi, dan panduan otomotif untuk perjalanan Anda.</p><a class="btn" href="#terbaru">Jelajahi Artikel<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
 <div class="hero-art" aria-hidden="true"><img src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div></div></section>`;
   const body = `${hero}
-<div class="wrap">${catChips(c.cats)}</div>
+${sajianKami(c.cats)}
 ${slides.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
 ${latest.length ? `<section class="wrap sect" id="terbaru" aria-labelledby="terbaru-h"><div class="sec-head"><h2 class="h-sec" id="terbaru-h">Terbaru di ${esc(name)}</h2>${total > PER ? '<a class="more-l" href="/?page=2">Lihat semua</a>' : ''}</div><div class="grid">${latest.map(a => card(a)).join('')}</div>${pager('/', 1, total, PER)}</section>` : ''}
 ${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}
