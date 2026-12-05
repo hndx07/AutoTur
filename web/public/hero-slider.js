@@ -1,115 +1,148 @@
-/* Hero beranda "tirai turun" — hanya Pilihan Editor.
-   Slide berikutnya turun menutupi slide lama (wipe atas→bawah) dengan zoom halus & teks bertahap.
-   Kontrol: rel nomor di kanan, tombol naik/turun, kartu "Berikutnya", panah keyboard, geser (mouse: seret vertikal; layar sentuh: geser horizontal
-   agar scroll halaman tetap normal). Autoplay berhenti saat hover/fokus/tab tersembunyi/hero di luar layar; hormati prefers-reduced-motion.
-   Tanpa JS, hero tetap bisa digeser (scroll-snap). */
+/* Hero beranda "tirai turun" — hanya Pilihan Editor, digerakkan oleh scroll.
+   Hero menempel (sticky) di layar selama pengunjung menggulir; setiap gulir ke bawah menurunkan slide berikutnya
+   seperti tirai yang menutupi slide lama (wipe atas→bawah) dengan paralaks gambar, garis cahaya di tepi tirai, dan teks bertahap.
+   Scroll tetap NATIVE (roda, trackpad, sentuh, scrollbar, keyboard) — tidak ada pembajakan scroll, jadi di mobile halaman tak pernah "terkunci".
+   Setelah gulir berhenti, posisi menempel magnetik ke slide terdekat. Slide terakhir melepas hero ke konten di bawahnya.
+   Kontrol tambahan: rel nomor, tombol naik/turun, kartu "Berikutnya", panah/Home/End saat fokus di hero.
+   Hormati prefers-reduced-motion (pergantian langsung tanpa animasi). Tanpa JS, hero tetap bisa digeser (scroll-snap horizontal). */
 (function () {
   var root = document.querySelector('.hs'); if (!root) return;
-  var track = root.querySelector('.hs-track'), slides = [].slice.call(track.children), n = slides.length; if (n < 2) return;
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var DUR = 7000, MOVE = reduce ? 0 : 820;
-  var cur = 0, busy = false, playing = !reduce, hover = false, vis = true, elapsed = 0, last = 0, raf = 0, announce = false, moved = false;
+  var track = root.querySelector('.hs-track'), slides = track ? [].slice.call(track.children) : [], n = slides.length; if (n < 2) return;
+  var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var header = document.querySelector('.top');
+  var K = 7.5; // % tinggi media: jarak paralaks gambar (media diperbesar 20% sehingga tak ada celah)
+  var hdr = 72, H = 0, step = 0, P = 0, cur = -1, ticking = false, touching = false, idleT = 0, annT = 0, cache = [];
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var pad = function (i) { return (i < 9 ? '0' : '') + (i + 1); };
   var ico = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
-  var UP = ico('<path d="m6 15 6-6 6 6"/>'), DOWN = ico('<path d="m6 9 6 6 6-6"/>'), PLAY = ico('<path d="M8 5v14l11-7z"/>'), PAUSE = ico('<path d="M9 5v14M15 5v14"/>');
+  var UP = ico('<path d="m6 15 6-6 6 6"/>'), DOWN = ico('<path d="m6 9 6 6 6-6"/>');
   var titleOf = function (s) { var a = s.querySelector('.hs-title a'); return a ? a.textContent : ''; };
   function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
   function btn(label, html, fn, cls) { var b = mk('button', cls, html); b.type = 'button'; b.setAttribute('aria-label', label); b.addEventListener('click', fn); return b; }
 
-  root.classList.add('hs-v'); root.setAttribute('data-dir', 'next');
+  /* ---------- Struktur: stage sticky membungkus track + kontrol ---------- */
+  root.classList.remove('hs-pre'); root.classList.add('hs-v');
+  var stage = mk('div', 'hs-stage');
+  root.insertBefore(stage, track); stage.appendChild(track);
   [].forEach.call(track.querySelectorAll('a,img'), function (el) { el.draggable = false; });
-  slides.forEach(function (s, i) { s.appendChild(mk('span', 'hs-no', pad(i))).setAttribute('aria-hidden', 'true'); if (i) s.setAttribute('inert', ''); });
-  slides[0].classList.add('is-active');
+  slides.forEach(function (s, i) {
+    s.style.zIndex = String(i + 1); s.setAttribute('inert', '');
+    s.appendChild(mk('span', 'hs-no', pad(i))).setAttribute('aria-hidden', 'true');
+    cache.push({});
+  });
   track.setAttribute('aria-live', 'off');
 
-  // Rel nomor (kanan)
+  var edge = mk('i', 'hs-edge'); edge.setAttribute('aria-hidden', 'true');
+  var cue = mk('span', 'hs-cue', '<i></i><b>Gulir</b>'); cue.setAttribute('aria-hidden', 'true');
+
+  // Rel nomor (kanan): isian tiap tanda mengikuti posisi gulir
   var rail = mk('div', 'hs-rail'); rail.setAttribute('role', 'group'); rail.setAttribute('aria-label', 'Pilihan editor');
   var ticks = slides.map(function (s, i) {
-    var t = btn('Pilihan editor ' + (i + 1) + ': ' + titleOf(s), '<b>' + pad(i) + '</b><i></i>', function () { if (i !== cur) user(i, i > cur ? 'next' : 'prev'); }, 'hs-tick');
+    var t = btn('Pilihan editor ' + (i + 1) + ': ' + titleOf(s), '<b>' + pad(i) + '</b><i></i>', function () { goTo(i, true); }, 'hs-tick');
     rail.appendChild(t); return t;
   });
   // Kontrol bawah + kartu berikutnya
   var cnt = mk('span', 'hs-cnt', '<b></b><span>/' + pad(n - 1) + '</span>'); cnt.setAttribute('aria-hidden', 'true');
-  var toggle = btn('Jeda otomatis', PAUSE, function () { playing = !playing; sync(); kick(); });
-  var ui = mk('div', 'hs-ui');
-  ui.appendChild(cnt); ui.appendChild(toggle);
-  ui.appendChild(btn('Pilihan sebelumnya', UP, function () { user(cur - 1, 'prev'); }));
-  ui.appendChild(btn('Pilihan berikutnya', DOWN, function () { user(cur + 1, 'next'); }));
-  var nx = btn('Berikutnya', '<img alt="" width="64" height="64"><span><span class="hs-nx-l">Berikutnya</span><span class="hs-nx-t"></span></span>', function () { user(cur + 1, 'next'); }, 'hs-next');
-  var nxImg = nx.querySelector('img'), nxT = nx.querySelector('.hs-nx-t');
+  var up = btn('Pilihan sebelumnya', UP, function () { goTo(cur - 1, true); });
+  var down = btn('Pilihan berikutnya', DOWN, function () { next(); });
+  var ui = mk('div', 'hs-ui'); ui.appendChild(cnt); ui.appendChild(up); ui.appendChild(down);
+  var nx = btn('Berikutnya', '<img alt="" width="64" height="64"><span><span class="hs-nx-l">Berikutnya</span><span class="hs-nx-t"></span></span>', function () { next(); }, 'hs-next');
+  var nxImg = nx.querySelector('img'), nxL = nx.querySelector('.hs-nx-l'), nxT = nx.querySelector('.hs-nx-t');
   var live = mk('p', 'sr'); live.setAttribute('aria-live', 'polite');
-  root.appendChild(rail); root.appendChild(nx); root.appendChild(ui); root.appendChild(live);
+  [edge, rail, nx, ui, cue, live].forEach(function (e) { stage.appendChild(e); });
 
-  function setP(p) { ticks[cur].style.setProperty('--p', String(Math.min(1, Math.max(0, p)))); }
-  function sync() {
-    ticks.forEach(function (t, i) { t.setAttribute('aria-current', i === cur ? 'true' : 'false'); t.style.setProperty('--p', i === cur && !playing ? '1' : '0'); });
-    cnt.firstChild.textContent = pad(cur);
-    var j = (cur + 1) % n, im = slides[j].querySelector('.hs-media img'), src = im ? im.getAttribute('src') : '';
+  /* ---------- Geometri & navigasi ---------- */
+  function measure() {
+    hdr = header ? Math.round(header.getBoundingClientRect().height) : 0;
+    root.style.setProperty('--hdr', hdr + 'px');
+    H = stage.offsetHeight; step = Math.max(360, Math.round(H * 0.8));
+    root.style.height = (H + (n - 1) * step) + 'px';
+    render();
+  }
+  function topOf(i) { return Math.round(window.scrollY + root.getBoundingClientRect().top - hdr + i * step); }
+  function scrollToY(y) { window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' }); }
+  function goTo(i, byUser) { i = clamp(i, 0, n - 1); if (byUser) announce(0); scrollToY(topOf(i)); }
+  function next() { if (cur < n - 1) goTo(cur + 1, true); else scrollToY(Math.round(window.scrollY + root.getBoundingClientRect().bottom - hdr)); }
+
+  /* ---------- Render per frame (dari posisi scroll) ---------- */
+  function render() {
+    var raw = (hdr - root.getBoundingClientRect().top) / step, p = clamp(raw, 0, n - 1);
+    if (reduce) p = Math.round(p);
+    P = p;
+    for (var i = 0; i < n; i++) {
+      var r = i === 0 ? 1 : clamp(p - (i - 1), 0, 1),   // seberapa jauh tirai slide ini sudah turun
+          c = i < n - 1 ? clamp(p - i, 0, 1) : 0,          // seberapa jauh slide ini sudah tertutup slide berikutnya
+          s = slides[i], k = cache[i],
+          vis = r > 0 && c < 1 ? 'visible' : 'hidden';
+      if (k.vis !== vis) { s.style.visibility = vis; k.vis = vis; }
+      if (vis === 'hidden') continue;
+      var clip = r < 1 ? 'inset(0 0 ' + ((1 - r) * 100).toFixed(2) + '% 0)' : 'none';
+      if (k.clip !== clip) { s.style.clipPath = clip; s.style.webkitClipPath = clip; k.clip = clip; }
+      var dim = (c * 0.6).toFixed(3); if (k.dim !== dim) { s.style.setProperty('--dim', dim); k.dim = dim; }
+      var ty = ((c - (1 - r)) * K).toFixed(3); if (k.ty !== ty) { s.firstElementChild.style.transform = 'translate3d(0,' + ty + '%,0)'; k.ty = ty; }
+    }
+    var f = p - Math.floor(p), eo = !reduce && p < n - 1 && f > 0.002 ? Math.min(1, f * 12, (1 - f) * 12) : 0;
+    edge.style.opacity = eo.toFixed(3); edge.style.transform = 'translate3d(0,' + (f * H).toFixed(1) + 'px,0)';
+    for (var j = 0; j < n; j++) ticks[j].style.setProperty('--p', clamp(1 - Math.abs(p - j), 0, 1).toFixed(3));
+    root.classList.toggle('is-scrolled', raw > 0.04);
+    var a = Math.round(p); if (a !== cur) setActive(a);
+  }
+  function setActive(a) {
+    var first = cur === -1; cur = a;
+    slides.forEach(function (s, i) {
+      s.classList.toggle('is-active', i === a);
+      if (i === a) s.removeAttribute('inert'); else s.setAttribute('inert', '');
+    });
+    ticks.forEach(function (t, i) { t.setAttribute('aria-current', i === a ? 'true' : 'false'); });
+    cnt.firstChild.textContent = pad(a);
+    up.disabled = a === 0;
+    var last = a === n - 1, j = last ? 0 : a + 1, im = slides[j].querySelector('.hs-media img'), src = im ? (im.currentSrc || im.getAttribute('src')) : '';
+    down.setAttribute('aria-label', last ? 'Lanjut ke berita di bawah' : 'Pilihan berikutnya');
     nx.classList.add('is-sw');
     setTimeout(function () {
-      nxT.textContent = titleOf(slides[j]); nx.setAttribute('aria-label', 'Berikutnya: ' + titleOf(slides[j]));
-      if (src) { nxImg.src = src.replace(/w=\d+/, 'w=320'); nxImg.style.display = ''; } else nxImg.style.display = 'none';
+      if (last) { nxL.textContent = 'Lanjut'; nxT.textContent = 'Jelajahi kategori & berita terbaru'; nx.setAttribute('aria-label', 'Lanjut ke berita di bawah'); nx.classList.add('no-img'); }
+      else {
+        nxL.textContent = 'Berikutnya'; nxT.textContent = titleOf(slides[j]); nx.setAttribute('aria-label', 'Berikutnya: ' + titleOf(slides[j]));
+        if (src) { nxImg.src = src.replace(/w=\d+/, 'w=320'); nx.classList.remove('no-img'); } else nx.classList.add('no-img');
+      }
       nx.classList.remove('is-sw');
-    }, reduce ? 0 : 160);
-    toggle.innerHTML = playing ? PAUSE : PLAY; toggle.setAttribute('aria-label', playing ? 'Jeda otomatis' : 'Putar otomatis');
-    root.toggleAttribute('data-paused', !playing);
-    if (announce) { live.textContent = 'Pilihan editor ' + (cur + 1) + ' dari ' + n + ': ' + titleOf(slides[cur]); announce = false; }
+    }, reduce || first ? 0 : 160);
+    if (!first) announce(700);
   }
-  function go(t, dir, byUser) {
-    t = (t + n) % n; if (t === cur || busy) return;
-    busy = true; setTimeout(function () { busy = false; }, MOVE);
-    var from = slides[cur], to = slides[t];
-    slides.forEach(function (s) { s.classList.remove('is-leaving'); });
-    root.setAttribute('data-dir', dir);
-    void track.offsetWidth; // kunci posisi awal (klip) sebelum animasi dimulai
-    from.classList.remove('is-active'); from.classList.add('is-leaving'); from.setAttribute('inert', '');
-    to.classList.add('is-active'); to.removeAttribute('inert');
-    setTimeout(function () { from.classList.remove('is-leaving'); }, MOVE + 120);
-    cur = t; elapsed = 0; last = 0; announce = byUser === true; sync(); setP(0); kick();
+  function announce(ms) {
+    clearTimeout(annT); if (!ms) return;
+    annT = setTimeout(function () { live.textContent = 'Pilihan editor ' + (cur + 1) + ' dari ' + n + ': ' + titleOf(slides[cur]); }, ms);
   }
-  // Tombol & isyarat dianggap aksi pengguna (diumumkan ke pembaca layar); autoplay tidak.
-  function user(t, d) { go(t, d, true); }
 
-  // Autoplay (rAF): jeda mempertahankan sisa waktu, bukan mengulang
-  function should() { return playing && !hover && vis && !document.hidden; }
-  function loop(ts) {
-    raf = 0; if (!should()) { last = 0; return; }
-    if (last) elapsed += ts - last; last = ts; setP(elapsed / DUR);
-    if (elapsed >= DUR) go(cur + 1, 'next', false);
-    raf = requestAnimationFrame(loop);
+  /* ---------- Scroll, snap magnetik, resize ---------- */
+  function snap() {
+    if (touching || P <= 0.001 || P >= n - 1 - 0.001) return;
+    var a = Math.round(P); if (Math.abs(P - a) < 0.01) return;
+    scrollToY(topOf(a));
   }
-  function kick() { if (!raf && should()) { last = 0; raf = requestAnimationFrame(loop); } }
-  root.addEventListener('mouseenter', function () { hover = true; });
-  root.addEventListener('mouseleave', function () { hover = false; kick(); });
-  root.addEventListener('focusin', function (e) { try { if (e.target.matches(':focus-visible')) hover = true; } catch (x) { hover = true; } });
-  root.addEventListener('focusout', function () { hover = false; kick(); });
-  document.addEventListener('visibilitychange', kick);
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].intersectionRatio > 0.35; kick(); }, { threshold: [0, 0.35, 0.6] }).observe(root);
+  function onScroll() {
+    if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; render(); }); }
+    clearTimeout(idleT); if (!reduce) idleT = setTimeout(snap, 160);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('touchstart', function () { touching = true; }, { passive: true });
+  var rel = function () { touching = false; clearTimeout(idleT); if (!reduce) idleT = setTimeout(snap, 220); };
+  window.addEventListener('touchend', rel, { passive: true }); window.addEventListener('touchcancel', rel, { passive: true });
+  var rzT = 0; window.addEventListener('resize', function () { clearTimeout(rzT); rzT = setTimeout(measure, 80); });
+  window.addEventListener('orientationchange', function () { setTimeout(measure, 250); });
+  window.addEventListener('load', measure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
 
-  // Isyarat: mouse = seret vertikal (turun = berikutnya); sentuh = geser horizontal (scroll halaman tetap bebas)
-  var sx = 0, sy = 0, sid = null, holdT = 0;
-  track.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    sx = e.clientX; sy = e.clientY; sid = e.pointerId; moved = false;
-    if (e.pointerType !== 'mouse') { hover = true; clearTimeout(holdT); }
-  });
-  function end(e) {
-    if (sid !== e.pointerId) return; sid = null;
-    var dx = e.clientX - sx, dy = e.clientY - sy, ax = Math.abs(dx), ay = Math.abs(dy);
-    if (e.type === 'pointerup') {
-      if (e.pointerType === 'mouse') { if (ay > 60 && ay > ax * 1.2) { moved = true; user(cur + (dy > 0 ? 1 : -1), dy > 0 ? 'next' : 'prev'); } }
-      else if (ax > 48 && ax > ay * 1.3) { moved = true; user(cur + (dx < 0 ? 1 : -1), dx < 0 ? 'next' : 'prev'); }
-    }
-    if (e.pointerType !== 'mouse') holdT = setTimeout(function () { hover = false; kick(); }, 3500);
-  }
-  track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
-  track.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
   root.addEventListener('keydown', function (e) {
-    var k = e.key;
-    if (k === 'ArrowDown' || k === 'ArrowRight') { if (k === 'ArrowDown') e.preventDefault(); user(cur + 1, 'next'); }
-    else if (k === 'ArrowUp' || k === 'ArrowLeft') { if (k === 'ArrowUp') e.preventDefault(); user(cur - 1, 'prev'); }
-    else if (k === 'Home') { e.preventDefault(); user(0, 'prev'); } else if (k === 'End') { e.preventDefault(); user(n - 1, 'next'); }
+    var k = e.key, t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if ((k === 'ArrowDown' || k === 'PageDown') && cur < n - 1) { e.preventDefault(); goTo(cur + 1, true); }
+    else if ((k === 'ArrowUp' || k === 'PageUp') && cur > 0) { e.preventDefault(); goTo(cur - 1, true); }
+    else if (k === 'Home') { e.preventDefault(); goTo(0, true); } else if (k === 'End') { e.preventDefault(); goTo(n - 1, true); }
   });
 
-  sync(); setP(0); kick();
+  // Muat semua gambar hero di muka agar tirai tak pernah membuka area kosong
+  var eager = function () { [].forEach.call(track.querySelectorAll('img[loading=lazy]'), function (im) { im.loading = 'eager'; }); };
+  if ('requestIdleCallback' in window) requestIdleCallback(eager, { timeout: 1500 }); else setTimeout(eager, 600);
+
+  measure();
 })();

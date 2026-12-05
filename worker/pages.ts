@@ -64,7 +64,7 @@ async function home(c: Ctx, url: URL): Promise<Page> {
     popularHistory(c.env, 10), loadHistory(c.env, c.settings),
   ]);
   const hero = slides.length
-    ? `<section class="hs" aria-roledescription="carousel" aria-label="Artikel unggulan"><h1 class="sr">${esc(name)} — ${esc(s.tagline || 'Berita, tutorial, dan panduan otomotif')}</h1><div class="hs-track">${slides.map((a, i) => heroSlide(a, i, slides.length)).join('')}</div></section><script src="/hero-slider.js?v=${ASSET_V}" defer></script>`
+    ? `<section class="hs${slides.length > 1 ? ' hs-pre' : ''}" aria-roledescription="carousel" aria-label="Artikel unggulan"><h1 class="sr">${esc(name)} — ${esc(s.tagline || 'Berita, tutorial, dan panduan otomotif')}</h1><div class="hs-track">${slides.map((a, i) => heroSlide(a, i, slides.length)).join('')}</div></section><script src="/hero-slider.js?v=${ASSET_V}" defer></script>`
     : `<section class="hero"><div class="wrap hero-in"><div class="hero-tx"><h1>Lebih Paham Kendaraan.<br><em>Lebih Cerdas Berkendara.</em></h1>
 <p>Berita, tutorial, teknologi, dan panduan otomotif untuk perjalanan Anda.</p><a class="btn" href="#terbaru">Jelajahi Artikel<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
 <div class="hero-art" aria-hidden="true"><img src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div></div></section>`;
