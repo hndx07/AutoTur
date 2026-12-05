@@ -11,6 +11,8 @@ const CARD = `SELECT a.id, a.title, a.slug, a.excerpt, SUBSTR(a.content, 1, 600)
   c.name AS category_name, c.slug AS category_slug, m.object_key AS cover_key, m.width AS cover_w, m.height AS cover_h, m.alt_text AS cover_alt
   FROM articles a JOIN categories c ON c.id = a.category_id LEFT JOIN media m ON m.id = a.cover_media_id`;
 const LIVE = "a.status = 'published' AND a.published_at <= ?";
+/** Artikel kategori Sejarah HANYA tampil di halaman /sejarah/ (dan URL artikelnya sendiri); semua daftar umum (beranda, arsip, populer, tag, cari, terkait, RSS) mengecualikannya. */
+export const NOT_HISTORY = "c.slug <> 'sejarah'";
 
 const toCard = (r: any): Card => ({ ...r, excerpt: r.excerpt || excerptOf(r.snippet || '', 160), minutes: Math.max(1, Math.round(r.len / 6.5 / 200)) });
 const now = () => new Date().toISOString();
@@ -25,6 +27,7 @@ export async function loadCategories(env: Env): Promise<Category[]> {
 
 export async function listLive(env: Env, o: { limit: number; offset?: number; categoryId?: string; tagId?: string; exclude?: string[]; categorySlugs?: string[] }): Promise<Card[]> {
   const where = [LIVE], bind: unknown[] = [now()];
+  if (!o.categoryId && !o.categorySlugs?.length) where.push(NOT_HISTORY);
   if (o.categoryId) { where.push('a.category_id = ?'); bind.push(o.categoryId); }
   if (o.categorySlugs?.length) { where.push(`c.slug IN (${o.categorySlugs.map(() => '?').join(',')})`); bind.push(...o.categorySlugs); }
   if (o.tagId) { where.push('EXISTS (SELECT 1 FROM article_tags x WHERE x.article_id = a.id AND x.tag_id = ?)'); bind.push(o.tagId); }
@@ -44,28 +47,29 @@ export async function popularAll(env: Env, n = 6, days = 30): Promise<Card[]> {
   const since = new Date(Date.now() + 7 * 3600e3 - days * 86400e3).toISOString().slice(0, 10);
   const r = await env.DB.prepare(`${CARD.replace('SELECT a.id,', 'SELECT COALESCE(v.pv, 0) AS pv, a.id,')}
     LEFT JOIN (SELECT path, SUM(pageviews) AS pv FROM analytics_pages_daily WHERE day >= ?1 GROUP BY path) v ON v.path = '/' || c.slug || '/' || a.slug || '/'
-    WHERE ${LIVE.replace('?', '?2')} ORDER BY COALESCE(v.pv, 0) DESC, a.published_at DESC LIMIT ?3`).bind(since, now(), n).all();
+    WHERE ${LIVE.replace('?', '?2')} AND ${NOT_HISTORY} ORDER BY COALESCE(v.pv, 0) DESC, a.published_at DESC LIMIT ?3`).bind(since, now(), n).all();
   return r.results.map(toCard);
 }
 export async function countLive(env: Env, o: { categoryId?: string; tagId?: string; exclude?: string[] } = {}): Promise<number> {
   const where = [LIVE], bind: unknown[] = [now()];
+  if (!o.categoryId) where.push(NOT_HISTORY);
   if (o.categoryId) { where.push('a.category_id = ?'); bind.push(o.categoryId); }
   if (o.tagId) { where.push('EXISTS (SELECT 1 FROM article_tags x WHERE x.article_id = a.id AND x.tag_id = ?)'); bind.push(o.tagId); }
   if (o.exclude?.length) { where.push(`a.id NOT IN (${o.exclude.map(() => '?').join(',')})`); bind.push(...o.exclude); }
-  return (await env.DB.prepare(`SELECT COUNT(*) AS n FROM articles a WHERE ${where.join(' AND ')}`).bind(...bind).first<{ n: number }>())?.n ?? 0;
+  return (await env.DB.prepare(`SELECT COUNT(*) AS n FROM articles a JOIN categories c ON c.id = a.category_id WHERE ${where.join(' AND ')}`).bind(...bind).first<{ n: number }>())?.n ?? 0;
 }
 export async function featured(env: Env): Promise<Card | null> {
-  const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} ORDER BY a.is_featured DESC, a.published_at DESC LIMIT 1`).bind(now()).first();
+  const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} AND ${NOT_HISTORY} ORDER BY a.is_featured DESC, a.published_at DESC LIMIT 1`).bind(now()).first();
   return r ? toCard(r) : null;
 }
 /** Hero beranda: HANYA artikel bertanda "Pilihan editor" (is_featured = 1), terbaru dulu. Tanpa pilihan editor → hero statis. */
 export async function featuredList(env: Env, n = 6): Promise<Card[]> {
-  const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} AND a.is_featured = 1 ORDER BY a.published_at DESC LIMIT ?`).bind(now(), n).all();
+  const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} AND ${NOT_HISTORY} AND a.is_featured = 1 ORDER BY a.published_at DESC LIMIT ?`).bind(now(), n).all();
   return r.results.map(toCard);
 }
 export async function search(env: Env, q: string, limit = 20): Promise<Card[]> {
   const l = `%${q.replace(/[\\%_]/g, m => '\\' + m)}%`;
-  const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} AND (a.title LIKE ?2 ESCAPE '\\' OR a.excerpt LIKE ?2 ESCAPE '\\' OR a.content LIKE ?2 ESCAPE '\\') ORDER BY (a.title LIKE ?2 ESCAPE '\\') DESC, a.published_at DESC LIMIT ?3`).bind(now(), l, limit).all();
+  const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} AND ${NOT_HISTORY} AND (a.title LIKE ?2 ESCAPE '\\' OR a.excerpt LIKE ?2 ESCAPE '\\' OR a.content LIKE ?2 ESCAPE '\\') ORDER BY (a.title LIKE ?2 ESCAPE '\\') DESC, a.published_at DESC LIMIT ?3`).bind(now(), l, limit).all();
   return r.results.map(toCard);
 }
 

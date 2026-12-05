@@ -17,7 +17,7 @@ worker/   index.ts (router, cron) access.ts auth.ts admin.ts content.ts media.ts
           pages.ts queries.ts render.ts infoPages.ts sitemap.ts security.ts util.ts env.ts
 shared/   types.ts text.ts markdown.ts   (dipakai Worker & admin: hasil pratinjau = hasil publik)
 web/      ruang-editor/index.html, src/admin/* (termasuk PromptTool.tsx = Pembuat Prompt), public/ (css, beacon.js, ikon)
-db/       migrations/0001..0003, seed.sql, seed-sample.sql (khusus dev)
+db/       migrations/0001..0005, seed.sql, seed-sample.sql (khusus dev)
 archive/  supabase/ (arsip skema lama — tidak dipakai runtime)
 docs/     ENV.md, OPERASIONAL.md, CLOUDFLARE-ACCESS.md
 ```

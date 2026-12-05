@@ -34,7 +34,7 @@ export async function sitemapCategories(env: Env, origin: string, cats: Category
 
 export async function feedXml(env: Env, origin: string, s: Settings) {
   const r = await env.DB.prepare(`SELECT a.title, a.slug, a.excerpt, SUBSTR(a.content,1,400) AS snip, a.published_at, c.slug AS cs, c.name AS cn
-    FROM articles a JOIN categories c ON c.id = a.category_id WHERE a.status = 'published' AND a.published_at <= ? ORDER BY a.published_at DESC LIMIT 30`).bind(NOW()).all<{ title: string; slug: string; excerpt: string; snip: string; published_at: string; cs: string; cn: string }>();
+    FROM articles a JOIN categories c ON c.id = a.category_id WHERE a.status = 'published' AND a.published_at <= ? AND c.slug <> 'sejarah' ORDER BY a.published_at DESC LIMIT 30`).bind(NOW()).all<{ title: string; slug: string; excerpt: string; snip: string; published_at: string; cs: string; cn: string }>();
   const { excerptOf } = await import('../shared/text');
   const items = r.results.map(a => { const link = `${origin}/${a.cs}/${a.slug}/`;
     return `<item><title>${esc(a.title)}</title><link>${esc(link)}</link><guid isPermaLink="true">${esc(link)}</guid><pubDate>${new Date(a.published_at).toUTCString()}</pubDate><category>${esc(a.cn)}</category><description>${esc(a.excerpt || excerptOf(a.snip, 200))}</description></item>`; }).join('');
