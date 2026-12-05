@@ -16,7 +16,7 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261205b';
+export const ASSET_V = '20261205c';
 const isHex32 = (s?: string) => !!s && /^[a-f0-9]{32}$/i.test(s);
 
 // Gambar responsif dari R2 (Worker memilih AVIF/WebP lewat Cloudflare Images saat ?w=… diminta).
@@ -27,6 +27,24 @@ export function img(key: string | null, alt: string, o: { w?: number | null; h?:
   if (/\.gif$/.test(key)) return `<img${c} src="/media/${k}" alt="${esc(alt)}"${dim}${load}>`;
   return `<img${c} src="/media/${k}?w=960" srcset="${[320, 640, 960, 1280].map(w => `/media/${k}?w=${w} ${w}w`).join(', ')}" sizes="${o.sizes}" alt="${esc(alt)}"${dim}${load}>`;
 }
+
+// Ikon kategori (garis, 24×24). Kunci = slug kategori; slug lain memakai ikon umum.
+const CAT_ICON: Record<string, string> = {
+  berita: '<path d="M4 4h13a1 1 0 0 1 1 1v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M18 8h2a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2"/><path d="M8 8h6M8 12h6M8 16h4"/>',
+  tutorial: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  mobil: '<path d="M5 17H3v-5l2-5a2 2 0 0 1 2-1.4h10a2 2 0 0 1 2 1.4l2 5v5h-2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M3 12h18M9.5 17h5"/>',
+  motor: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M8 16.5h5l3-6h-4l-2-3H7M15 7h3l2 4"/>',
+  teknologi: '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
+  review: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  harga: '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><path d="M7 7h.01"/>',
+  aksesori: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 10.5l6 1M20.5 10.5l-6 1M12 14.5V21"/>',
+  panduan: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h6"/>',
+  sejarah: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+};
+const catIcon = (slug: string) => `<span class="ci" aria-hidden="true"><svg viewBox="0 0 24 24">${CAT_ICON[slug] || '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>'}</svg></span>`;
+/** Chip kategori bertema: ikon oranye + nama. */
+export const catChips = (cats: { slug: string; name: string }[], label = 'Pilihan kategori') =>
+  `<nav class="chips" aria-label="${label}">${cats.map(x => `<a href="/${esc(x.slug)}/">${catIcon(x.slug)}<span>${esc(x.name)}</span></a>`).join('')}</nav>`;
 
 /** Satu slide hero (beranda). Gambar penuh dengan keterangan di atas scrim gelap. */
 export function heroSlide(a: Card, i: number, total: number): string {

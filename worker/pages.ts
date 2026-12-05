@@ -4,7 +4,7 @@ import type { Category, Settings } from '../shared/types';
 import { esc, fmtDate, fmtDateShort, excerptOf, SLUG_RE } from '../shared/text';
 import { renderMarkdown } from '../shared/markdown';
 import { articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
-import { ASSET_V, card, heroSlide, img, layout, pager, socialLinks, type Ctx, type Page } from './render';
+import { ASSET_V, card, catChips, heroSlide, img, layout, pager, socialLinks, type Ctx, type Page } from './render';
 import { infoPage, INFO_PATHS } from './infoPages';
 import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } from './sitemap';
 import { clientIp, overLimit } from './util';
@@ -23,6 +23,22 @@ const orgLd = (c: Ctx) => {
 const crumbs = (c: Ctx, items: [string, string][]) => ({ '@type': 'BreadcrumbList', itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: c.origin + path })) });
 const crumbHtml = (items: [string, string?][]) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map(([n, h]) => `<li>${h ? `<a href="${esc(h)}">${esc(n)}</a>` : `<span aria-current="page">${esc(n)}</span>`}</li>`).join('')}</ol></nav>`;
 
+
+// ---------- Sejarah otomotif (bagian beranda) ----------
+const HISTORY: [string, string, string][] = [
+  ['1769', 'Kendaraan beruap Cugnot', 'Nicolas-Joseph Cugnot membuat kendaraan beruap yang sering disebut sebagai kendaraan darat bertenaga mesin pertama.'],
+  ['1886', 'Benz Patent-Motorwagen', 'Karl Benz mematenkan kendaraan bermesin pembakaran dalam yang menjadi cikal bakal mobil modern.'],
+  ['1908', 'Ford Model T', 'Model T diluncurkan dan membuat mobil terjangkau bagi jauh lebih banyak orang.'],
+  ['1913', 'Lini perakitan bergerak', 'Ford menerapkan lini perakitan bergerak di Highland Park sehingga waktu produksi turun drastis.'],
+  ['1997', 'Toyota Prius', 'Prius generasi pertama dipasarkan di Jepang sebagai mobil hibrida produksi massal pertama di dunia.'],
+  ['2008', 'Tesla Roadster', 'Roadster mulai dikirim ke pelanggan dan membuka jalan bagi era mobil listrik modern.'],
+  ['2020-an', 'Mobil terdefinisi perangkat lunak', 'Pembaruan perangkat lunak jarak jauh (OTA), bantuan pengemudi, dan konsep SDV mulai menjadi standar baru.'],
+];
+const historySection = (hasCat: boolean, cards: Card[]) => `<section class="hist" aria-labelledby="sejarah-h"><div class="wrap hist-in"><div class="hist-intro"><span class="eyebrow">Sejarah</span><h2 id="sejarah-h">Sejarah Otomotif</h2>
+<p>Dari mesin uap hingga kendaraan yang diperbarui lewat perangkat lunak: tonggak penting yang membentuk cara kita berkendara hari ini.</p>${hasCat ? '<a class="btn" href="/sejarah/">Baca artikel sejarah<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a>' : ''}</div>
+<ol class="tl">${HISTORY.map(([y, t, d]) => `<li><span class="tl-y">${esc(y)}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join('')}</ol></div>
+${cards.length ? `<div class="wrap hist-cards"><div class="grid g3">${cards.map(a => card(a)).join('')}</div></div>` : ''}</section>`;
+
 // ---------- Beranda ----------
 async function home(c: Ctx, url: URL): Promise<Page> {
   const page = pageNo(url), s = c.settings, name = s.site_name || 'Ototechpedia';
@@ -32,8 +48,10 @@ async function home(c: Ctx, url: URL): Promise<Page> {
       body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total, PER)}</div>` };
   }
   const slides = await featuredList(c.env, 10);
-  const [latest, evergreen, total] = await Promise.all([
+  const hasSejarah = c.cats.some(x => x.slug === 'sejarah');
+  const [latest, evergreen, total, sejarah] = await Promise.all([
     listLive(c.env, { limit: PER }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
+    hasSejarah ? listLive(c.env, { limit: 3, categorySlugs: ['sejarah'] }) : Promise.resolve([] as Card[]),
   ]);
   const hero = slides.length
     ? `<section class="hs" aria-roledescription="carousel" aria-label="Artikel unggulan"><h1 class="sr">${esc(name)} — ${esc(s.tagline || 'Berita, tutorial, dan panduan otomotif')}</h1><div class="hs-track">${slides.map((a, i) => heroSlide(a, i, slides.length)).join('')}</div></section><script src="/hero-slider.js?v=${ASSET_V}" defer></script>`
@@ -41,10 +59,11 @@ async function home(c: Ctx, url: URL): Promise<Page> {
 <p>Berita, tutorial, teknologi, dan panduan otomotif untuk perjalanan Anda.</p><a class="btn" href="#terbaru">Jelajahi Artikel<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
 <div class="hero-art" aria-hidden="true"><img src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div></div></section>`;
   const body = `${hero}
-<div class="wrap"><nav class="chips" aria-label="Pilihan kategori">${c.cats.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</nav></div>
+<div class="wrap">${catChips(c.cats)}</div>
 ${slides.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
 ${latest.length ? `<section class="wrap sect" id="terbaru" aria-labelledby="terbaru-h"><div class="sec-head"><h2 class="h-sec" id="terbaru-h">Terbaru di ${esc(name)}</h2>${total > PER ? '<a class="more-l" href="/?page=2">Lihat semua</a>' : ''}</div><div class="grid">${latest.map(a => card(a)).join('')}</div>${pager('/', 1, total, PER)}</section>` : ''}
-${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}`;
+${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}
+${historySection(hasSejarah, sejarah)}`;
   return { title: `${name} — ${s.tagline || ''}`.replace(/ — $/, ''), desc: s.description || '', path: '/', body, ogImage: slides[0]?.cover_key || null,
     ld: [{ '@context': 'https://schema.org', '@graph': [orgLd(c), { '@type': 'WebSite', '@id': `${c.origin}/#website`, url: c.origin + '/', name, inLanguage: 'id-ID', publisher: { '@id': `${c.origin}/#organization` },
       potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${c.origin}/cari/?q={search_term_string}` }, 'query-input': 'required name=search_term_string' } }] }] };
@@ -119,7 +138,7 @@ ${q.length >= 2 ? (list.length ? `<p class="sub">${list.length} artikel ditemuka
 // ---------- 404 / konteks ----------
 export function notFound(c: Ctx): Response {
   return layout(c, { title: `Halaman tidak ditemukan | ${c.settings.site_name || 'Ototechpedia'}`, desc: 'Halaman tidak ditemukan.', path: '/404', status: 404,
-    body: `<div class="wrap sect nf"><h1>Halaman tidak ditemukan</h1><p class="lede">Alamat yang Anda tuju tidak ada atau sudah dipindahkan. Kembali ke <a href="/">beranda</a> atau pilih kategori:</p><nav class="chips">${c.cats.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</nav></div>` });
+    body: `<div class="wrap sect nf"><h1>Halaman tidak ditemukan</h1><p class="lede">Alamat yang Anda tuju tidak ada atau sudah dipindahkan. Kembali ke <a href="/">beranda</a> atau pilih kategori:</p>${catChips(c.cats, 'Kategori')}</div>` });
 }
 async function ctxOf(env: Env, req: Request, settings?: Settings): Promise<Ctx> {
   const requestOrigin = new URL(req.url).origin;
