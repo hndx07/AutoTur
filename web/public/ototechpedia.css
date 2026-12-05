@@ -1,5 +1,5 @@
 /* Ototechpedia — halaman publik (SSR). Token mengikuti rencana: merah #FF8A00, putih, hitam #171717. */
-:root{--accent:#FF8A00;--accent-d:#E55300;--accent-t:#B93E00;--navy-2:#0B2A66;--ink:#011640;--surface:#F3F6FB;--muted:#5A6478;--line:#E2E7F0;--bg:#fff;--r:10px;
+:root{--blue:#0B3FD0;--blue-2:#2B4EE0;--accent:#FF8A00;--accent-d:#E55300;--accent-t:#B93E00;--navy-2:#0B2A66;--ink:#011640;--surface:#F3F6FB;--muted:#5A6478;--line:#E2E7F0;--bg:#fff;--r:10px;
 --display:"Archivo",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;--wrap:1180px;--narrow:720px;--wide:1080px}
 *{box-sizing:border-box;margin:0}html{-webkit-text-size-adjust:100%;scroll-padding-top:92px}
 body{font:16px/1.6 var(--body);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -119,13 +119,13 @@ h1,h2,h3{font-family:var(--display);font-stretch:92%;line-height:1.12;letter-spa
 .nf{text-align:left}.nf h1{font-size:clamp(2rem,5vw,3rem);font-weight:800;margin-bottom:12px}
 
 /* Sejarah otomotif (beranda) */
-.hist{position:relative;overflow:hidden;margin-top:48px;color:#fff;background:linear-gradient(160deg,#011640 0%,#0B2A66 100%)}
+.hist{position:relative;overflow:hidden;margin-top:48px;color:#fff;background:linear-gradient(160deg,var(--blue) 0%,var(--blue-2) 100%)}
 .hist::before,.hist::after{content:"";position:absolute;right:-40px;width:200px;height:34px;background:var(--accent);transform:skewX(-35deg);pointer-events:none}.hist::before{top:0;opacity:.95}.hist::after{top:44px;width:120px;opacity:.5}
 .hist-in{position:relative;display:grid;gap:32px;padding-block:64px}
 @media(min-width:900px){.hist-in{grid-template-columns:.8fr 1.2fr;gap:56px}.hist-intro{position:sticky;top:110px;align-self:start}}
 .eyebrow{display:inline-block;background:var(--accent);color:var(--ink);font:700 12px/1 var(--body);padding:6px 10px;border-radius:5px;margin-bottom:14px;letter-spacing:.08em;text-transform:uppercase}
 .hist h2{color:#fff;font-size:clamp(1.8rem,4vw,2.6rem);font-weight:800}
-.hist-intro p{color:#d5def0;margin:14px 0 22px;max-width:44ch}
+.hist-intro p{color:#e6edff;margin:14px 0 22px;max-width:44ch}
 .tl{list-style:none;padding:0;margin:0 0 0 8px;display:grid;gap:26px;border-left:2px solid rgba(255,138,0,.55)}
 .tl li{position:relative;padding-left:28px;display:grid;gap:4px}
 .tl li::before{content:"";position:absolute;left:-9px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(255,138,0,.25)}
@@ -144,7 +144,7 @@ h1,h2,h3{font-family:var(--display);font-stretch:92%;line-height:1.12;letter-spa
 @media(min-width:640px){.hsl-item{flex-basis:calc((100% - 20px)/2)}}
 @media(min-width:960px){.hsl-item{flex-basis:calc((100% - 40px)/3)}}
 .hsl-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.hsl-btns[hidden]{display:none}
-.hsl-btns button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(1,12,40,.6);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.hsl-btns button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(8,42,150,.6);color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
 .hsl-btns button:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--ink)}.hsl-btns button:disabled{opacity:.35;cursor:default}
 .hsl-btns svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
@@ -186,15 +186,15 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .sj-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:640px){.sj-prev{left:-8px}.sj-next{right:-8px}.sj-art svg{width:150px;height:125px}}
 /* Hero slider (beranda): geser dengan scroll-snap; tombol, titik, dan autoplay ditambahkan oleh /hero-slider.js */
-.hs{position:relative;overflow:hidden;background:var(--ink)}
+.hs{position:relative;overflow:hidden;background:var(--blue)}
 /* hiasan garis oranye miring (sama seperti hero sebelumnya), di atas gambar */
 .hs::before,.hs::after{content:"";position:absolute;left:-40px;width:200px;height:34px;background:var(--accent);transform:skewX(-35deg);z-index:3;pointer-events:none}
 .hs::before{top:0;opacity:.95}.hs::after{top:44px;width:120px;opacity:.55}
 .hs-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.hs-track::-webkit-scrollbar{display:none}
-.hs-slide{position:relative;flex:0 0 100%;scroll-snap-align:start;height:clamp(480px,70vw,580px);overflow:hidden;background:linear-gradient(135deg,#0B2A66,var(--ink))}
+.hs-slide{position:relative;flex:0 0 100%;scroll-snap-align:start;height:clamp(480px,70vw,580px);overflow:hidden;background:linear-gradient(135deg,var(--blue-2),var(--blue))}
 .hs-media{position:absolute;inset:0;display:block}.hs-media img,.hs-media .ph{width:100%;height:100%;object-fit:cover}.hs-media .ph{background:none}.hs-media .ph .mark{height:96px;opacity:.25;filter:none}
 /* scrim gelap berlapis agar teks putih selalu terbaca di atas foto terang */
-.hs-cap{position:absolute;inset:auto 0 0;padding:150px 0 66px;color:#fff;background:linear-gradient(to top,rgba(1,12,40,.96) 0%,rgba(1,12,40,.88) 38%,rgba(1,12,40,.55) 72%,rgba(1,12,40,0) 100%);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.hs-cap{position:absolute;inset:auto 0 0;padding:150px 0 66px;color:#fff;background:linear-gradient(to top,rgba(11,63,208,.96) 0%,rgba(11,63,208,.86) 38%,rgba(11,63,208,.5) 72%,rgba(11,63,208,0) 100%);pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.55)}
 .hs-cap .wrap>*{pointer-events:auto}.hs-cap .tag-cat{margin-bottom:12px;text-shadow:none}
 .hs-title{font-size:clamp(1.4rem,4.4vw,2.8rem);font-weight:800;line-height:1.12;max-width:26ch;text-wrap:balance;color:#fff}.hs-title a{text-decoration:none;color:#fff}.hs-title a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--accent)}
 .hs-ex{margin-top:10px;max-width:62ch;color:#f1f5fc;font-size:1rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -202,7 +202,7 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .hs-ctl{position:absolute;left:0;right:0;bottom:16px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}.hs-ctl>*{pointer-events:auto}
 .hs-dots{display:flex;gap:4px;flex-wrap:wrap}.hs-dots button{width:22px;height:22px;display:grid;place-items:center;border:0;background:none;cursor:pointer;padding:0}
 .hs-dots button::before{content:"";width:8px;height:8px;border-radius:99px;background:rgba(255,255,255,.6);transition:width .2s,background .2s}.hs-dots button[aria-current=true]::before{width:22px;background:var(--accent)}
-.hs-btns{display:flex;gap:8px}.hs-btns button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(1,12,40,.6);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(4px);transition:background .15s,border-color .15s}
+.hs-btns{display:flex;gap:8px}.hs-btns button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(8,42,150,.6);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(4px);transition:background .15s,border-color .15s}
 .hs-btns button:hover{background:var(--accent);border-color:var(--accent);color:var(--ink)}.hs-btns svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:639px){.hs-dots button{width:16px}.hs-dots button[aria-current=true]::before{width:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.hs-track{scroll-behavior:auto}}
@@ -246,14 +246,14 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .hs-pre,.hs-v{--hdr:72px}
 .hs-pre .hs-track{height:var(--hh)}.hs-pre .hs-slide{height:100%}
 .hs-v{overflow:hidden}.hs-v::before,.hs-v::after{display:none}
-.hs-stage{position:relative;height:var(--hh);overflow:hidden;background:var(--ink);touch-action:pan-y}
+.hs-stage{position:relative;height:var(--hh);overflow:hidden;background:var(--blue);touch-action:pan-y}
 .hs-stage::before,.hs-stage::after{content:"";position:absolute;left:-40px;width:200px;height:34px;background:var(--accent);transform:skewX(-35deg);z-index:4;pointer-events:none}
 .hs-stage::before{top:0;opacity:.95}.hs-stage::after{top:44px;width:120px;opacity:.55}
 .hs-v .hs-track{display:block;position:relative;isolation:isolate;overflow:hidden;height:100%;scroll-snap-type:none;-webkit-user-select:none;user-select:none}
 .hs-v .hs-slide{position:absolute;inset:0;height:auto;flex:none;visibility:hidden;will-change:clip-path}
 .hs-v .hs-slide:first-child{visibility:visible}
 /* sedikit gelap pada slide yang sedang bergeser (kedalaman) */
-.hs-v .hs-slide::after{content:"";position:absolute;inset:0;z-index:3;background:#010c28;opacity:var(--dim,0);pointer-events:none}
+.hs-v .hs-slide::after{content:"";position:absolute;inset:0;z-index:3;background:var(--blue);opacity:var(--dim,0);pointer-events:none}
 /* media 20% lebih tinggi: bergeser berlawanan arah tirai (paralaks) */
 .hs-v .hs-media{inset:-10% 0;will-change:transform}
 /* garis cahaya di tepi tirai */
@@ -279,7 +279,7 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .hs-seg i::after{content:"";position:absolute;inset:0;background:var(--accent);transform:scaleX(var(--pg,0));transform-origin:left}
 .hs-seg:hover i,.hs-seg:focus-visible i{background:rgba(255,255,255,.75);height:5px}
 .hs-ctrl{display:flex;align-items:center;gap:10px}
-.hs-ctrl button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(1,12,40,.55);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,border-color .2s,color .2s,transform .15s}
+.hs-ctrl button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(8,42,150,.6);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,border-color .2s,color .2s,transform .15s}
 .hs-ctrl button:hover{background:var(--accent);border-color:var(--accent);color:var(--ink)}.hs-ctrl button:active{transform:scale(.92)}
 .hs-ctrl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hs-ctrl .hs-pp{width:36px;height:36px}.hs-ctrl .hs-pp svg{width:15px;height:15px}

@@ -16,7 +16,7 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261205r';
+export const ASSET_V = '20261205s';
 /** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
 export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
 /** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
@@ -152,7 +152,7 @@ const SOC_ICON: Record<string, string> = {
 };
 const FOOT_SOCIAL = ['social_instagram', 'social_tiktok', 'social_youtube'];
 /** Wordmark raksasa di dasar footer: teks ditarik pas selebar kolom (textLength), garis dasar sedikit "tenggelam" di tepi bawah, dan memudar ke bawah. */
-const wordmark = (name: string) => `<a class="wm" href="/" aria-label="${esc(name)} — beranda"><svg class="wm-svg" viewBox="0 0 1000 118" role="img" aria-label="${esc(name)}" preserveAspectRatio="xMinYMax meet"><defs><linearGradient id="wmg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#1E6BFF"/><stop offset=".3" stop-color="#0B3FD0"/><stop offset=".56" stop-color="#2B4EE0"/><stop offset=".61" stop-color="#FF8A00"/><stop offset="1" stop-color="#FFB04A"/></linearGradient><linearGradient id="wmf" x1="0" x2="0" y1="0" y2="1"><stop offset=".74" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient><mask id="wmm"><rect width="1000" height="118" fill="url(#wmf)"/></mask></defs><text x="0" y="124" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Archivo,system-ui,sans-serif" font-size="148" font-weight="900" fill="url(#wmg)" mask="url(#wmm)">${esc(name)}</text></svg></a>`;
+const wordmark = (name: string) => `<a class="wm" href="/" aria-label="${esc(name)} — beranda"><svg class="wm-svg" viewBox="0 0 1000 142" role="img" aria-label="${esc(name)}" preserveAspectRatio="xMinYMax meet"><defs><linearGradient id="wmg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#1E6BFF"/><stop offset=".3" stop-color="#0B3FD0"/><stop offset=".56" stop-color="#2B4EE0"/><stop offset=".61" stop-color="#FF8A00"/><stop offset="1" stop-color="#FFB04A"/></linearGradient><linearGradient id="wmf" x1="0" x2="0" y1="0" y2="1"><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient><mask id="wmm"><rect width="1000" height="142" fill="url(#wmf)"/></mask></defs><text x="0" y="112" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Archivo,system-ui,sans-serif" font-size="148" font-weight="900" fill="url(#wmg)" mask="url(#wmm)">${esc(name)}</text></svg></a>`;
 
 export function layout(c: Ctx, p: Page): Response {
   const { origin, settings: s } = c, name = s.site_name || 'Ototechpedia';
