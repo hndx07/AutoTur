@@ -239,12 +239,12 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 
 /* ===== Hero slider (beranda) — slide brand + 5 pilihan editor. Digerakkan /hero-slider.js (menambahkan .hs-v): geser/drag, panah, nomor, autoplay + progres.
    Tanpa JS tetap geser horizontal (scroll-snap). .hs-pre (dari server) memberi tinggi akhir sejak awal agar tidak ada lonjakan tata letak. ===== */
+.hs{--hh:min(max(420px,calc(100vh - var(--hdr,72px))),800px)}
+@supports(height:1svh){.hs{--hh:min(max(420px,calc(100svh - var(--hdr,72px))),800px)}}
 .hs-pre,.hs-v{--hdr:72px}
-.hs-pre .hs-track{height:max(420px,calc(100vh - var(--hdr)))}.hs-pre .hs-slide{height:100%}
-@supports(height:1svh){.hs-pre .hs-track{height:max(420px,calc(100svh - var(--hdr)))}}
+.hs-pre .hs-track{height:var(--hh)}.hs-pre .hs-slide{height:100%}
 .hs-v{overflow:hidden}.hs-v::before,.hs-v::after{display:none}
-.hs-stage{position:relative;height:max(420px,calc(100vh - var(--hdr)));overflow:hidden;background:var(--ink);touch-action:pan-y}
-@supports(height:1svh){.hs-stage{height:max(420px,calc(100svh - var(--hdr)))}}
+.hs-stage{position:relative;height:var(--hh);overflow:hidden;background:var(--ink);touch-action:pan-y}
 .hs-stage::before,.hs-stage::after{content:"";position:absolute;left:-40px;width:200px;height:34px;background:var(--accent);transform:skewX(-35deg);z-index:4;pointer-events:none}
 .hs-stage::before{top:0;opacity:.95}.hs-stage::after{top:44px;width:120px;opacity:.55}
 .hs-v .hs-track{display:block;position:relative;isolation:isolate;overflow:hidden;height:100%;scroll-snap-type:none;-webkit-user-select:none;user-select:none;cursor:grab}
@@ -281,7 +281,11 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .hs-ctrl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .hs-ctrl .hs-pp{width:36px;height:36px}.hs-ctrl .hs-pp svg{width:15px;height:15px}
 .hs-cnt{color:#fff;font:700 14px/1 var(--body);letter-spacing:.08em;margin-right:4px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.5)}.hs-cnt b{font:900 1.6rem/1 var(--display)}.hs-cnt span{opacity:.65}
+/* bagian "Sajian Kami" menimpa tepi bawah hero: beri ruang agar kontrol & teks tidak tertutup */
+.hs:has(~.sj) .hs-bar{padding-bottom:max(52px,env(safe-area-inset-bottom,0px))}
+.hs-v:has(~.sj) .hs-cap{padding-bottom:140px}
 @media(max-width:639px){
+  .hs-v:has(~.sj) .hs-cap{padding-bottom:116px}
   .hs-v .hs-cap{padding:170px 0 84px}.hs-v .hs-title{max-width:18ch}
   .hs-prev,.hs-nextb,.hs-cnt{display:none}.hs-segs{max-width:none}
 }
@@ -301,8 +305,7 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
    judul & tombol → ikon kategori muncul bergantian. Keadaan akhir = gaya dasar; keyframe hanya mengatur keadaan awal,
    sehingga prefers-reduced-motion cukup mematikan animasi. Memakai properti transform individual (rotate/scale/translate)
    agar animasi masuk, mengambang, dan hover tidak saling menimpa. */
-.hs-brand{--e:cubic-bezier(.16,.84,.24,1);--u:calc(max(420px,100vh - var(--hdr,72px))/100);background:#fff}
-@supports(height:1svh){.hs-brand{--u:calc(max(420px,100svh - var(--hdr,72px))/100)}}
+.hs-brand{--e:cubic-bezier(.16,.84,.24,1);--u:calc(var(--hh)/100);background:#fff}
 .hs-bg{background:radial-gradient(52% 46% at 50% 34%,rgba(255,138,0,.13),transparent 72%),radial-gradient(40% 40% at 88% 92%,rgba(11,42,102,.07),transparent 70%),linear-gradient(180deg,#fff,var(--surface))}
 .hs-brand-in{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:calc(var(--u)*1.5);padding:calc(var(--u)*3) 16px calc(var(--u)*13)}
 .hs-brand-in>:first-child{margin-top:auto}.hs-brand-in>:last-child{margin-bottom:auto}
