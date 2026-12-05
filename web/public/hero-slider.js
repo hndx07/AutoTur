@@ -16,7 +16,7 @@
   var pad = function (i) { return (i < 9 ? '0' : '') + (i + 1); };
   var ease = function (t) { return 1 - Math.pow(1 - t, 4); };
   var ico = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
-  var PREV = ico('<path d="m6 15 6-6 6 6"/>'), NEXT = ico('<path d="m6 9 6 6 6-6"/>'), PAUSE = ico('<path d="M9 6v12M15 6v12"/>'), PLAY = ico('<path d="m8 5 11 7-11 7z"/>');
+  var PREV = ico('<path d="m15 6-6 6 6 6"/>'), NEXT = ico('<path d="m9 6 6 6-6 6"/>'), PAUSE = ico('<path d="M9 6v12M15 6v12"/>'), PLAY = ico('<path d="m8 5 11 7-11 7z"/>');
   var titleOf = function (s) { var a = s.querySelector('.hs-title a'); return a ? a.textContent : (s.getAttribute('data-title') || ''); };
   function mk(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
   function btn(label, html, fn, cls) { var b = mk('button', cls, html); b.type = 'button'; b.setAttribute('aria-label', label); b.addEventListener('click', fn); return b; }
@@ -111,40 +111,18 @@
     setActive(i, user); animateTo(base + delta, MOVE + 60 * (Math.abs(delta) - 1));
   }
 
-  /* ---------- Geser: mouse = tirai mengikuti tarikan vertikal; layar sentuh = usap kiri/kanan (usap vertikal tetap scroll halaman) ---------- */
+  /* ---------- Geser kiri/kanan (jari atau mouse): pindah satu slide. Gerak vertikal tetap scroll halaman biasa ---------- */
   stage.addEventListener('pointerdown', function (e) {
     if ((e.pointerType === 'mouse' && e.button !== 0) || (e.target.closest && e.target.closest('.hs-bar'))) return;
-    drag = { id: e.pointerId, touch: e.pointerType !== 'mouse', x: e.clientX, y: e.clientY, p0: pos, moved: false, ly: e.clientY, lt: e.timeStamp, v: 0 };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 };
   });
   stage.addEventListener('pointermove', function (e) {
     var d = drag; if (!d || e.pointerId !== d.id) return;
-    var dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (d.touch) { d.dx = dx; d.dy = dy; return; }
-    if (!d.moved) {
-      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-      if (Math.abs(dx) > Math.abs(dy)) { drag = null; return; }
-      d.moved = true; d.p0 = pos; d.y = e.clientY;
-      if (anim) { cancelAnimationFrame(anim); anim = 0; }
-      try { stage.setPointerCapture(e.pointerId); } catch (_) { }
-      stage.classList.add('is-drag'); hold.drag = true; dy = 0;
-    }
-    var dt = e.timeStamp - d.lt; if (dt > 0) d.v = (e.clientY - d.ly) / dt;
-    d.ly = e.clientY; d.lt = e.timeStamp;
-    pos = d.p0 - dy / H; render();
-    var a = mod(Math.round(pos)); if (a !== cur) setActive(a, true);
+    d.dx = e.clientX - d.x; d.dy = e.clientY - d.y;
   });
   function release(e) {
     var d = drag; if (!d || (e && e.pointerId !== d.id)) return; drag = null;
-    if (d.touch) {
-      if (e && e.type === 'pointerup' && Math.abs(d.dx || 0) > 40 && Math.abs(d.dx) > Math.abs(d.dy || 0) * 1.2) { lastDrag = Date.now(); step(d.dx < 0 ? 1 : -1, true); }
-      return;
-    }
-    if (!d.moved) return;
-    stage.classList.remove('is-drag'); hold.drag = false; lastDrag = Date.now();
-    var t = Math.round(pos);
-    if (Math.abs(d.v) > 0.35) t = d.v < 0 ? Math.ceil(pos) : Math.floor(pos);   // tarikan cepat = pindah satu slide
-    t = clamp(t, Math.round(d.p0) - 1, Math.round(d.p0) + 1);
-    setActive(mod(t), true); animateTo(t, 600);
+    if (e && e.type === 'pointerup' && Math.abs(d.dx) > 40 && Math.abs(d.dx) > Math.abs(d.dy) * 1.2) { lastDrag = Date.now(); step(d.dx < 0 ? 1 : -1, true); }
   }
   stage.addEventListener('pointerup', release); stage.addEventListener('pointercancel', release);
   stage.addEventListener('click', function (e) { if (Date.now() - lastDrag < 80) { e.preventDefault(); e.stopPropagation(); } }, true);
@@ -173,8 +151,8 @@
   /* ---------- Keyboard, ukuran, gambar ---------- */
   root.addEventListener('keydown', function (e) {
     var k = e.key, t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-    if (k === 'ArrowDown' || k === 'ArrowRight') { e.preventDefault(); step(1, true); }
-    else if (k === 'ArrowUp' || k === 'ArrowLeft') { e.preventDefault(); step(-1, true); }
+    if (k === 'ArrowRight') { e.preventDefault(); step(1, true); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); step(-1, true); }
     else if (k === 'Home') { e.preventDefault(); goTo(0, true); }
     else if (k === 'End') { e.preventDefault(); goTo(n - 1, true); }
   });
