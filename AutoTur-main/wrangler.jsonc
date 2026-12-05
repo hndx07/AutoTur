@@ -1,0 +1,37 @@
+{
+  "name": "autotur",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // Aset statis (admin React + CSS/JS publik). Route dinamis HARUS lewat Worker lebih dulu.
+  "assets": {
+    "directory": "./web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "run_worker_first": ["/*", "!/assets/*", "!/ototechpedia.css", "!/beacon.js", "!/hero-slider.js", "!/history-slider.js", "!/ads-init.js", "!/favicon*", "!/apple-touch-icon.png", "!/logo*", "!/og-default.png", "!/site.webmanifest"]
+  },
+  // D1: database utama CMS + Better Auth.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "ototechpedia", "database_id": "ccfd6e1c-e3cc-467c-b3c3-576298537d10", "migrations_dir": "db/migrations" }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ototechpedia-media" }],
+  // Cloudflare Images (binding): AVIF/WebP responsif (?w=…). Tanpa binding = berkas asli.
+  "images": { "binding": "IMAGES" },
+  // period hanya boleh 10 atau 60 detik.
+  "ratelimits": [
+    { "name": "RATE_LIMITER_LOGIN", "namespace_id": "2001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RATE_LIMITER_ADMIN", "namespace_id": "2002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RATE_LIMITER_UPLOAD", "namespace_id": "2003", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RATE_LIMITER_COLLECT", "namespace_id": "2004", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RATE_LIMITER_SEARCH", "namespace_id": "2005", "simple": { "limit": 30, "period": 60 } }
+  ],
+  // Tiap 5 menit: terbitkan artikel terjadwal. Harian (20:00 UTC = 03:00 WIB): bersihkan data dedup & retensi analytics.
+  "triggers": { "crons": ["*/5 * * * *", "0 20 * * *"] },
+  "keep_vars": true,
+  // Hanya flag TIDAK rahasia. Secret (BETTER_AUTH_SECRET, SETUP_TOKEN, ANALYTICS_SALT, CF_API_TOKEN) lewat `wrangler secret put`.
+  "vars": {
+    "SITE_URL": "https://autotur.ototechpedia.workers.dev",
+    "CSP_REPORT_ONLY": "0"
+  }
+}
