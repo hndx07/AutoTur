@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, errMsg } from './api';
 import { Status, useLoad } from './ui';
 import { wibDay } from '../../../shared/text';
+import { ARTICLE_FIELDS, CATEGORY_FIELDS, LABEL, SEO_FIELDS } from '../../../shared/promptFields';
 
 // Pembuat prompt untuk AI agent (padanan "Pembuat Prompt" di Rutusmaps, disesuaikan dengan konten Ototechpedia).
 // Murni sisi-klien: tidak menyimpan apa pun dan tidak memanggil AI. Panel ini ada di belakang Cloudflare Access.
-// Hasil AI berupa satu blok Markdown berpenanda "@@ Nama Kolom" yang namanya sama dengan label kolom di Editor Artikel / Kategori.
+// Hasil AI berupa satu blok Markdown berpenanda "@@ Nama Kolom". Nama penanda diambil dari shared/promptFields.ts — berkas yang sama dibaca
+// oleh kotak "Impor dari AI" di Editor Artikel & modal Kategori, sehingga satu kali tempel mengisi semua kolom.
 
 type Kind = 'article' | 'category' | 'seo';
 const KINDS: [Kind, string, string][] = [
@@ -49,7 +51,7 @@ const HONESTY = `ATURAN KEJUJURAN DATA (konten otomotif menyangkut biaya dan kes
 - Bahasa Indonesia baku yang enak dibaca; hindari klise promosi ("wajib punya", "paling irit", "terbaik di kelasnya") dan judul clickbait kecuali ada data yang mendukung.`;
 
 const FORMAT = (labels: string[]) => `FORMAT KELUARAN (WAJIB):
-Balas dengan SATU blok kode Markdown saja (diawali \`\`\`markdown dan diakhiri \`\`\`), tanpa teks apa pun di luar blok. Di dalamnya tulis setiap kolom berurutan dengan penanda persis seperti di bawah, satu penanda per baris, isi di baris berikutnya, agar mudah disalin ke kolom Editor admin:
+Balas dengan SATU blok kode Markdown saja (diawali \`\`\`markdown dan diakhiri \`\`\`), tanpa teks apa pun di luar blok. Di dalamnya tulis setiap kolom berurutan dengan penanda persis seperti di bawah, satu penanda per baris, isi di baris berikutnya, agar bisa langsung ditempel ke kotak "Impor dari AI" di Editor admin dan mengisi semua kolom sekaligus. Jangan menambah, mengganti nama, atau mengubah urutan penanda:
 
 ${labels.map(l => `@@ ${l}`).join('\n')}
 
@@ -113,19 +115,22 @@ export default function PromptTool() {
       const T = TYPES[v.type], c = cats.find(x => x.id === catId);
       const imgs = (R?.media || []).filter(m => (v.imgs as string[]).includes(m.id));
       const links = (R?.published || []).filter(a => (v.links as string[]).includes(a.id));
-      const labels = ['Judul', 'Slug', 'Ringkasan (excerpt)', 'Isi', 'Tag', 'Judul SEO', 'Meta description', 'Sumber & referensi', 'Teks alternatif sampul'];
+      const labels = ARTICLE_FIELDS.map(k => LABEL[k]);
       return `${head}
 
 TUGAS: Tulis ARTIKEL jenis "${T.label}" untuk kategori "${c?.name || '-'}". Nada: ${v.tone}. Panjang kolom Isi: ${v.len}. Tanggal hari ini: ${today} (WIB).
 
 BATAS KARAKTER PER KOLOM:
 - Judul ≤ 160 (menarik tapi akurat; sebut merek/model/topik utama di awal) · Slug ≤ 100 (huruf kecil-dan-minus, tanpa spasi/aksen/tahun yang cepat usang)
+- Kategori: tulis persis "${c?.name || '-'}" (nama kategori yang saya pilih; satu baris)
 - Ringkasan (excerpt) ≤ 400, teks biasa, 1–2 kalimat pembuka yang tampil di kartu dan awal artikel
 - Isi = Markdown (aturan di bawah), ≥ 300 kata agar layak tayang; tanpa judul utama di dalam isi
 - Tag = 3–8 tag, dipisah koma, huruf kecil, masing-masing ≤ 40 karakter (mis. cvt, motor matic, servis berkala)
+- Penulis: tulis persis "${trim(author) || '-'}" (satu baris; "-" bila kosong)
 - Judul SEO ≤ 70 (ideal ≤ 60; jangan menulis nama situs, sudah ditambahkan otomatis) · Meta description ≤ 170 (ideal 120–160)
 - Sumber & referensi ≤ 3000, satu per baris, format "Nama sumber — https://…", hanya dari daftar sumber saya
-- Teks alternatif sampul: satu kalimat deskriptif gambar sampul (≤ 140 karakter), untuk diisi di Media Library
+- Teks alternatif sampul: satu kalimat deskriptif gambar sampul (≤ 140 karakter; diterapkan ke gambar sampul di Media Library)
+- Catatan untuk editor ≤ 5 butir "- …": semua penanda [PERLU VERIFIKASI] dan hal yang perlu dicek sebelum terbit (kolom ini tidak masuk ke artikel)
 
 STRUKTUR ANJURAN Isi (${T.label}): ${T.guide}
 
@@ -154,7 +159,7 @@ ${FORMAT(labels)}`;
     }
 
     if (kind === 'seo') {
-      const labels = ['Ringkasan (excerpt)', 'Judul SEO', 'Meta description', 'Tag', 'Teks alternatif sampul', 'Catatan untuk editor'];
+      const labels = SEO_FIELDS.map(k => LABEL[k]);
       const body = full ? full.content.slice(0, 8000) + (full.content.length > 8000 ? '\n[…isi dipotong untuk prompt…]' : '') : '';
       return `${head}
 
@@ -165,7 +170,8 @@ BATAS KARAKTER PER KOLOM (teks biasa, tanpa Markdown):
 - Judul SEO ≤ 70 (ideal ≤ 60; kata kunci utama di awal; tanpa nama situs) · Meta description ≤ 170 (ideal 120–160; mengajak klik tanpa clickbait)
 - Tag = 3–8 tag, dipisah koma, huruf kecil, masing-masing ≤ 40 karakter
 - Teks alternatif sampul: satu kalimat deskriptif (≤ 140 karakter)
-- Catatan untuk editor ≤ 5 butir "- …": kekurangan isi (klaim tanpa sumber, angka tanpa tanggal/wilayah, bagian yang kurang). Kolom ini TIDAK disalin ke formulir.
+- Catatan untuk editor ≤ 5 butir "- …": kekurangan isi (klaim tanpa sumber, angka tanpa tanggal/wilayah, bagian yang kurang). Kolom ini tidak masuk ke artikel.
+Hasilnya nanti ditempel ke Editor artikel yang SAMA; hanya kolom di atas yang akan diubah.
 
 ARTIKEL SAAT INI:
 ${one('Judul', full?.title)}
@@ -185,7 +191,7 @@ ${FORMAT(labels)}`;
     }
 
     const c = cats.find(x => x.id === v.catId);
-    const labels = ['Nama', 'Slug', 'Deskripsi', 'Judul SEO', 'Meta description'];
+    const labels = CATEGORY_FIELDS.map(k => LABEL[k]);
     return `${head}
 
 TUGAS: Tulis teks HALAMAN KATEGORI (deskripsi + metadata SEO) untuk portal otomotif. Nada: ${v.tone}. Tanggal hari ini: ${today} (WIB).
@@ -222,7 +228,7 @@ ${FORMAT(labels)}`;
 
   return (
     <div className="pt">
-      <div className="ph-head"><div><h1>Pembuat Prompt</h1><p className="dim">Pilih jenis konten, isi data, lalu salin prompt ke AI agent. Hasilnya berupa blok Markdown berpenanda <code>@@ Nama Kolom</code> yang tinggal disalin ke kolom Editor dengan nama yang sama. Alat ini tidak menyimpan data dan tidak memanggil AI.</p></div></div>
+      <div className="ph-head"><div><h1>Pembuat Prompt</h1><p className="dim">Pilih jenis konten, isi data, lalu salin prompt ke AI agent. Hasilnya berupa blok Markdown berpenanda <code>@@ Nama Kolom</code>. Tempel seluruh hasil ke kotak <b>Impor dari AI</b> di paling atas Editor artikel (atau di jendela Kategori) dan semua kolom terisi sekaligus. Alat ini tidak menyimpan data dan tidak memanggil AI.</p></div></div>
       <Status err={refs.err} loading={refs.loading && !refs.data} />
       {refs.data && <>
         <section className="card2"><h2>1. Jenis konten</h2>
@@ -273,7 +279,7 @@ ${FORMAT(labels)}`;
         <section className="card2"><h2>3. Prompt siap salin <small className="dim" style={{ fontWeight: 400 }}>· {words.toLocaleString('id-ID')} kata</small></h2>
           <textarea id="pt-out" readOnly rows={18} value={prompt} onFocus={e => e.currentTarget.select()} style={{ fontFamily: 'ui-monospace,Menlo,Consolas,monospace', fontSize: 12.5, lineHeight: 1.5 }} />
           <div className="row" style={{ marginTop: 10 }}><button type="button" onClick={copy}>{copied ? 'Tersalin ✓' : 'Salin prompt'}</button></div>
-          <p className="dim">Tempel ke AI agent, lalu salin isi tiap penanda <code>@@</code> ke kolom Editor yang sesuai. Periksa semua penanda [PERLU VERIFIKASI] dan angka teknis/harga sebelum status diubah ke Terbit.</p>
+          <p className="dim">Tempel ke AI agent, lalu salin <b>seluruh balasannya</b> ke kotak <b>Impor dari AI</b> di Editor (Artikel baru / artikel yang diedit untuk mode SEO / Kategori). Periksa semua penanda [PERLU VERIFIKASI] dan angka teknis/harga sebelum status diubah ke Terbit.</p>
         </section>
       </>}
     </div>

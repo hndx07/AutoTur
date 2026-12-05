@@ -50,4 +50,4 @@ Penyebab paling umum: migrasi D1 belum dijalankan di database produksi (`wrangle
 - Bila Galat 500 muncul lagi, pesannya kini menyebut tabel/kolom yang hilang atau meminta `wrangler tail` untuk melihat log.
 
 ## Pembuat Prompt (admin)
-Menu **Konten → Pembuat Prompt** membuat prompt untuk AI agent (artikel baru, SEO artikel yang sudah ada, kategori). Murni sisi-klien: tidak menyimpan data dan tidak memanggil AI. Hasil AI berupa blok Markdown berpenanda `@@ Nama Kolom` yang sama dengan label kolom Editor.
+Menu **Konten → Pembuat Prompt** membuat prompt untuk AI agent (artikel baru, SEO artikel yang sudah ada, kategori). Murni sisi-klien: tidak menyimpan data dan tidak memanggil AI. Hasil AI berupa blok Markdown berpenanda `@@ Nama Kolom`. Tempel seluruh hasil ke kotak **Impor dari AI** di paling atas Editor artikel (atau jendela Kategori): semua kolom (judul, slug, kategori, ringkasan, isi, tag, penulis, SEO, sumber) terisi sekaligus, batas karakter diterapkan otomatis. Nama penanda didefinisikan sekali di `shared/promptFields.ts` dan dipakai bersama oleh Pembuat Prompt dan importer.

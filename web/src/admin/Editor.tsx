@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, errMsg } from './api';
 import { MediaPicker } from './MediaLib';
 import { Status, useLoad } from './ui';
+import MdImport, { type ImportResult } from './MdImport';
+import { LABEL, type FieldKey, type Parsed } from '../../../shared/promptFields';
 import { renderMarkdown } from '../../../shared/markdown';
 import { isoToWibLocal, slugify, wibLocalToIso, fmtDate } from '../../../shared/text';
 import { STATUS_LABEL, type ArticleDetail, type ArticleStatus, type Category, type MediaRow } from '../../../shared/types';
@@ -13,12 +15,52 @@ const EMPTY: Form = { title: '', slug: '', excerpt: '', content: '', category_id
 export default function Editor({ id: initialId, onClose }: { id: string | null; onClose: () => void }) {
   const [id, setId] = useState<string | null>(initialId), [f, setF] = useState<Form>(EMPTY), [loaded, setLoaded] = useState(!initialId);
   const [slugTouched, setSlugTouched] = useState(!!initialId), [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false), [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null);
-  const [picker, setPicker] = useState<null | 'content' | 'cover' | 'og'>(null), [view, setView] = useState<'tulis' | 'pratinjau'>('tulis'), [savedStatus, setSavedStatus] = useState<ArticleStatus>('draft'), [auto, setAuto] = useState('');
+  const [picker, setPicker] = useState<null | 'content' | 'cover' | 'og'>(null), [view, setView] = useState<'tulis' | 'pratinjau'>('tulis'), [savedStatus, setSavedStatus] = useState<ArticleStatus>('draft'), [auto, setAuto] = useState(''), [pendingAlt, setPendingAlt] = useState('');
   const ta = useRef<HTMLTextAreaElement>(null);
   const cats = useLoad(() => api<{ rows: Category[] }>('categories'), []);
   const settings = useLoad(() => api<Record<string, string>>('settings'), []);
 
   const set = useCallback(<K extends keyof Form>(k: K, v: Form[K]) => { setF(p => ({ ...p, [k]: v })); setDirty(true); }, []);
+
+  // Impor dari AI: isi kolom dari penanda `@@ Label` (nama penanda = label di shared/promptFields.ts, sama dengan Pembuat Prompt).
+  // Hanya kolom yang ada di teks yang diubah; batas karakter server diterapkan di sini agar tidak ditolak saat simpan.
+  const importFields = (p: Parsed): ImportResult => {
+    const m = p.fields, warnings: string[] = [], filled: string[] = [], patch: Partial<Form> = {};
+    const over = (['title', 'excerpt', 'content'] as const).filter(k => m[k] && f[k].trim() && f[k].trim() !== m[k]);
+    if (over.length && !window.confirm(`Kolom yang sudah terisi akan ditimpa: ${over.map(k => LABEL[k]).join(', ')}. Lanjutkan?`)) return { filled, warnings, cancelled: true };
+    const clip = (k: FieldKey, max: number, v: string) => { if (v.length <= max) return v; warnings.push(`${LABEL[k]} dipotong dari ${v.length} ke ${max} karakter.`); return v.slice(0, max).trim(); };
+    const mark = (k: FieldKey) => filled.push(LABEL[k]);
+    if (m.title) { patch.title = clip('title', 160, m.title); mark('title'); }
+    if (m.slug) {
+      const sl = slugify(m.slug, 100);
+      if (sl) { patch.slug = sl; setSlugTouched(true); mark('slug'); if (sl !== f.slug && (savedStatus === 'published' || savedStatus === 'scheduled')) warnings.push('Slug berubah pada artikel yang sudah tayang: redirect 301 dari URL lama dibuat saat disimpan.'); }
+    } else if (patch.title && !slugTouched) patch.slug = slugify(patch.title);
+    if (m.category) {
+      const nk = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, ''), c = cats.data?.rows.find(r => nk(r.name) === nk(m.category!) || r.slug === slugify(m.category!));
+      if (c) { patch.category_id = c.id; mark('category'); } else warnings.push(`Kategori “${m.category}” tidak ditemukan; kategori tidak diubah. Pilih manual di panel kanan.`);
+    }
+    if (m.excerpt) { patch.excerpt = clip('excerpt', 400, m.excerpt); mark('excerpt'); }
+    if (m.content) { patch.content = clip('content', 200_000, m.content); mark('content'); }
+    if (m.tags) {
+      const tg = m.tags.split(',').map(t => t.trim().slice(0, 40)).filter(Boolean);
+      if (tg.length > 10) warnings.push(`Tag dibatasi 10 dari ${tg.length}.`);
+      patch.tags = tg.slice(0, 10).join(', '); mark('tags');
+    }
+    if (m.author) { patch.author_name = clip('author', 80, m.author); mark('author'); }
+    if (m.seo_title) { patch.seo_title = clip('seo_title', 70, m.seo_title); mark('seo_title'); }
+    if (m.seo_description) { patch.seo_description = clip('seo_description', 170, m.seo_description); mark('seo_description'); }
+    if (m.sources) { patch.sources = clip('sources', 3000, m.sources); mark('sources'); }
+    if (m.cover_alt) { setPendingAlt(clip('cover_alt', 200, m.cover_alt)); mark('cover_alt'); }
+    setF(prev => ({ ...prev, ...patch })); setDirty(true); setView('tulis');
+    return { filled, warnings };
+  };
+  const applyAlt = async () => {
+    if (!f.cover || !pendingAlt) return;
+    try {
+      await api('media/' + f.cover.id, { method: 'PUT', json: { alt_text: pendingAlt, caption: f.cover.caption || '', is_public: f.cover.is_public } });
+      setF(p => ({ ...p, cover: p.cover ? { ...p.cover, alt_text: pendingAlt } : p.cover })); setPendingAlt(''); setMsg({ t: 'Teks alternatif gambar sampul diperbarui di Media Library.' });
+    } catch (e) { setMsg({ t: errMsg(e), bad: true }); }
+  };
 
   useEffect(() => { // muat artikel yang diedit
     if (!initialId) return;
@@ -93,6 +135,7 @@ export default function Editor({ id: initialId, onClose }: { id: string | null; 
       <div className="ph-head"><div><button className="lnk" onClick={back}>← Semua artikel</button><h1>{id ? 'Edit artikel' : 'Artikel baru'}</h1></div>
         <div className="row">{auto && <small className="dim">Draf tersimpan otomatis {auto} WIB</small>}{dirty && <small className="dim">Belum disimpan</small>}</div></div>
       {msg && <p className={msg.bad ? 'err' : 'ok'} role={msg.bad ? 'alert' : 'status'}>{msg.t}</p>}
+      <MdImport onApply={importFields} />
       <div className="ed">
         <div className="ed-main">
           <label>Judul<input className="ttl" value={f.title} maxLength={160} onChange={e => { set('title', e.target.value); if (!slugTouched) setF(p => ({ ...p, slug: slugify(e.target.value) })); }} placeholder="Judul artikel" /></label>
@@ -130,6 +173,7 @@ export default function Editor({ id: initialId, onClose }: { id: string | null; 
             <label className="chk"><input type="checkbox" checked={f.is_featured} onChange={e => set('is_featured', e.target.checked)} />Jadikan artikel unggulan beranda</label></section>
           <section className="card2"><h2>Gambar sampul</h2>
             {f.cover?.object_key ? <img className="mprev" src={`/media/${f.cover.object_key}?w=640`} alt={f.cover.alt_text} /> : f.cover ? <p className="dim">Sampul terpasang.</p> : <p className="dim">Belum ada sampul.</p>}
+            {pendingAlt && <div className="note2"><b>Alt dari AI:</b> “{pendingAlt}”{f.cover ? <div className="row"><button className="g" onClick={applyAlt}>Terapkan ke gambar sampul</button></div> : <small className="block">Pilih gambar sampul dulu, lalu terapkan.</small>}</div>}
             {f.cover && !f.cover.alt_text && f.cover.object_key && <small className="warn-t">Gambar ini belum punya teks alternatif (isi di Media Library).</small>}
             <div className="row"><button className="g" onClick={() => setPicker('cover')}>{f.cover ? 'Ganti' : 'Pilih gambar'}</button>{f.cover && <button className="g" onClick={() => set('cover', null)}>Lepas</button>}</div>
             <label>Gambar Open Graph (opsional)<small className="dim">{f.og ? 'Terpasang' : 'Kosong = pakai sampul'}</small></label>

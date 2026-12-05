@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { api, errMsg } from './api';
 import { Modal, Status, useLoad } from './ui';
 import { slugify } from '../../../shared/text';
+import MdImport, { type ImportResult } from './MdImport';
+import { LABEL, type FieldKey, type Parsed } from '../../../shared/promptFields';
 
 interface Cat { id: string; name: string; slug: string; description: string; seo_title: string | null; seo_description: string | null; sort_order: number; article_count: number }
 interface Tg { id: string; name: string; slug: string; article_count: number }
@@ -17,6 +19,23 @@ export default function Taxonomy() {
       setMsg({ t: 'Kategori tersimpan.' }); setEdit(null); cats.reload();
     } catch (e) { setMsg({ t: errMsg(e), bad: true }); }
   };
+  // Impor dari AI untuk kategori (penanda sama dengan Pembuat Prompt → mode Kategori).
+  const importCat = (p: Parsed): ImportResult => {
+    const m = p.fields, warnings: string[] = [], filled: string[] = [];
+    if (!edit) return { filled, warnings };
+    const next = { ...edit };
+    const clip = (k: FieldKey, max: number, v: string) => { if (v.length <= max) return v; warnings.push(`${LABEL[k]} dipotong dari ${v.length} ke ${max} karakter.`); return v.slice(0, max).trim(); };
+    if (m.name) { next.name = clip('name', 60, m.name); filled.push(LABEL.name); }
+    if (m.slug) {
+      const sl = slugify(m.slug, 60);
+      if (sl) { next.slug = sl; setTouched(true); filled.push(LABEL.slug); if (edit.id && sl !== edit.slug) warnings.push('Slug kategori berubah: URL semua artikelnya ikut berubah (redirect 301 dibuat saat disimpan).'); }
+    } else if (m.name && !touched && !edit.id) next.slug = slugify(next.name, 60);
+    if (m.description) { next.description = clip('description', 400, m.description); filled.push(LABEL.description); }
+    if (m.seo_title) { next.seo_title = clip('seo_title', 70, m.seo_title); filled.push(LABEL.seo_title); }
+    if (m.seo_description) { next.seo_description = clip('seo_description', 170, m.seo_description); filled.push(LABEL.seo_description); }
+    setEdit(next);
+    return { filled, warnings };
+  };
   const delCat = async (c: Cat) => { if (!window.confirm(`Hapus kategori “${c.name}”?`)) return; try { await api('categories/' + c.id, { method: 'DELETE' }); cats.reload(); setMsg({ t: 'Kategori dihapus.' }); } catch (e) { setMsg({ t: errMsg(e), bad: true }); } };
   const delTag = async (t: Tg) => { if (!window.confirm(`Hapus tag “${t.name}”?`)) return; try { await api('tags/' + t.id, { method: 'DELETE' }); tags.reload(); } catch (e) { setMsg({ t: errMsg(e), bad: true }); } };
   return (
@@ -28,6 +47,7 @@ export default function Taxonomy() {
       <h2 className="h2">Tag</h2><Status err={tags.err} loading={tags.loading && !tags.data} />
       {tags.data && (tags.data.rows.length ? <ul className="chipl">{tags.data.rows.map(t => <li key={t.id}>{t.name} <small>({t.article_count})</small><button className="x" aria-label={`Hapus tag ${t.name}`} onClick={() => delTag(t)}>✕</button></li>)}</ul> : <p className="empty">Belum ada tag. Tag dibuat saat menulis artikel.</p>)}
       {edit && <Modal title={edit.id ? 'Edit kategori' : 'Kategori baru'} onClose={() => setEdit(null)}>
+        <MdImport onApply={importCat} />
         <label>Nama<input value={edit.name} maxLength={60} onChange={e => setEdit({ ...edit, name: e.target.value, slug: touched ? edit.slug : slugify(e.target.value) })} /></label>
         <label>Slug (URL)<input value={edit.slug} maxLength={60} onChange={e => { setTouched(true); setEdit({ ...edit, slug: slugify(e.target.value) }); }} /></label>
         <label>Deskripsi<textarea rows={3} maxLength={400} value={edit.description} onChange={e => setEdit({ ...edit, description: e.target.value })} /></label>
