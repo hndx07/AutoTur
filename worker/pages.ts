@@ -58,7 +58,7 @@ async function home(c: Ctx, url: URL): Promise<Page> {
     return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || '', path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page < archivePages(total) ? `/?page=${page + 1}` : undefined,
       body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total - HOME_N + PER, PER)}</div>` };
   }
-  const slides = await featuredList(c.env, 10);
+  const slides = await featuredList(c.env, 6);
   const [latest, popular, evergreen, total, sejarah, hist] = await Promise.all([
     listLive(c.env, { limit: HOME_N }), popularAll(c.env, 6).catch(e => { console.error('popular', e); return [] as Card[]; }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
     popularHistory(c.env, 10), loadHistory(c.env, c.settings),
@@ -70,7 +70,7 @@ async function home(c: Ctx, url: URL): Promise<Page> {
 <div class="hero-art" aria-hidden="true"><img src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div></div></section>`;
   const body = `${hero}
 ${sajianKami(c.cats)}
-${slides.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
+${latest.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
 ${latest.length ? latestNews(latest[0], latest.slice(1), { title: 'Berita Terbaru', more: total > HOME_N ? '/?page=2' : undefined }) : ''}
 ${popular.length ? `<section class="wrap sect" id="terpopuler" aria-labelledby="terpopuler-h"><div class="sec-head"><h2 class="h-sec" id="terpopuler-h">Terpopuler</h2></div><div class="grid">${popular.map(a => card(a)).join('')}</div></section>` : ''}
 ${latest.length ? adSlot(s, 'ads_slot_home') : ''}

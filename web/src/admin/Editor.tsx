@@ -170,7 +170,7 @@ export default function Editor({ id: initialId, onClose }: { id: string | null; 
             <label>Kategori<select value={f.category_id} onChange={e => set('category_id', e.target.value)}>{cats.data?.rows.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             <label>Tag (pisahkan koma)<input value={f.tags} onChange={e => set('tags', e.target.value)} placeholder="cvt, motor matic, servis" /></label>
             <label>Penulis<input value={f.author_name} maxLength={80} onChange={e => set('author_name', e.target.value)} /></label>
-            <label className="chk"><input type="checkbox" checked={f.is_featured} onChange={e => set('is_featured', e.target.checked)} />Jadikan artikel unggulan beranda</label></section>
+            <label className="chk"><input type="checkbox" checked={f.is_featured} onChange={e => set('is_featured', e.target.checked)} />Pilihan editor: tampil di hero beranda (maks. 6, terbaru lebih dulu)</label></section>
           <section className="card2"><h2>Gambar sampul</h2>
             {f.cover?.object_key ? <img className="mprev" src={`/media/${f.cover.object_key}?w=640`} alt={f.cover.alt_text} /> : f.cover ? <p className="dim">Sampul terpasang.</p> : <p className="dim">Belum ada sampul.</p>}
             {pendingAlt && <div className="note2"><b>Alt dari AI:</b> “{pendingAlt}”{f.cover ? <div className="row"><button className="g" onClick={applyAlt}>Terapkan ke gambar sampul</button></div> : <small className="block">Pilih gambar sampul dulu, lalu terapkan.</small>}</div>}
