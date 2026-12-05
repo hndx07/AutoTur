@@ -54,8 +54,12 @@ async function home(c: Ctx, url: URL): Promise<Page> {
     return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || '', path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page < archivePages(total) ? `/?page=${page + 1}` : undefined,
       body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total - HOME_N + PER, PER)}</div>` };
   }
-  let slides = await featuredList(c.env, 1);
-  if (!slides.length) slides = await listLive(c.env, { limit: 1 }); // belum ada "unggulan": pakai artikel terbaru agar tirai tetap hidup
+  const HERO_N = 5; // jumlah slide artikel di hero (di luar slide brand)
+  let slides = await featuredList(c.env, HERO_N);
+  if (slides.length < HERO_N) { // "unggulan" belum 5: lengkapi dengan artikel terbaru agar hero selalu terisi
+    const more = await listLive(c.env, { limit: HERO_N - slides.length, exclude: slides.map(a => a.id) });
+    slides = slides.concat(more);
+  }
   const hasHist = c.cats.some(x => x.slug === HISTORY_SLUG);
   const [histList, histMeta] = hasHist ? await Promise.all([popularHistory(c.env, 10), loadHistory(c.env, s)]) : [[] as Card[], null];
   const [latest, popular, evergreen, total] = await Promise.all([

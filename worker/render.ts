@@ -16,7 +16,7 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261205m';
+export const ASSET_V = '20261205n';
 /** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
 export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
 /** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
@@ -102,7 +102,7 @@ ${cats.length ? `<nav class="bd-cats" aria-label="Kategori">${cats.map((x, i) =>
 /** Satu slide hero (beranda). Gambar penuh dengan keterangan di atas scrim gelap. */
 export function heroSlide(a: Card, i: number, total: number): string {
   const href = `/${esc(a.category_slug)}/${esc(a.slug)}/`;
-  const media = a.cover_key ? img(a.cover_key, a.cover_alt || a.title, { w: a.cover_w, h: a.cover_h, sizes: '100vw', eager: i === 0 }) : `<span class="ph" aria-hidden="true">${MARK}</span>`;
+  const media = a.cover_key ? img(a.cover_key, a.cover_alt || a.title, { w: a.cover_w, h: a.cover_h, sizes: '100vw', eager: i === 1 }) : `<span class="ph" aria-hidden="true">${MARK}</span>`;
   return `<article class="hs-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${total}"><a class="hs-media" href="${href}" tabindex="-1" aria-hidden="true">${media}</a>
 <div class="hs-cap"><div class="wrap"><span class="tag-cat">${esc(a.category_name)}</span><h2 class="hs-title"><a href="${href}">${esc(a.title)}</a></h2><p class="hs-ex">${esc(a.excerpt)}</p>
 <p class="meta"><time datetime="${esc(a.published_at)}">${fmtDateShort(a.published_at)}</time><span>${a.minutes} mnt baca</span></p></div></div></article>`;

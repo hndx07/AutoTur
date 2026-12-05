@@ -63,7 +63,7 @@ export async function featured(env: Env): Promise<Card | null> {
   return r ? toCard(r) : null;
 }
 /** Hero beranda: HANYA artikel bertanda "Pilihan editor" (is_featured = 1), terbaru dulu. Tanpa pilihan editor → hero statis. */
-export async function featuredList(env: Env, n = 6): Promise<Card[]> {
+export async function featuredList(env: Env, n = 5): Promise<Card[]> {
   const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} AND ${NOT_HISTORY} AND a.is_featured = 1 ORDER BY a.published_at DESC LIMIT ?`).bind(now(), n).all();
   return r.results.map(toCard);
 }
