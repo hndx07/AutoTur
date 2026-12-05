@@ -3,8 +3,8 @@ import type { Env } from './env';
 import type { Category, Settings } from '../shared/types';
 import { esc, fmtDate, fmtDateShort, excerptOf, SLUG_RE } from '../shared/text';
 import { renderMarkdown } from '../shared/markdown';
-import { articleById, articleLive, countLive, featured, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
-import { card, img, layout, pager, socialLinks, type Ctx, type Page } from './render';
+import { articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
+import { card, heroSlide, img, layout, pager, socialLinks, type Ctx, type Page } from './render';
 import { infoPage, INFO_PATHS } from './infoPages';
 import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } from './sitemap';
 import { clientIp, overLimit } from './util';
@@ -31,19 +31,21 @@ async function home(c: Ctx, url: URL): Promise<Page> {
     return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || '', path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page * PER < total ? `/?page=${page + 1}` : undefined,
       body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total, PER)}</div>` };
   }
-  const f = await featured(c.env);
-  const [support, latest, evergreen, total] = await Promise.all([
-    f ? listLive(c.env, { limit: 3, exclude: [f.id] }) : Promise.resolve([] as Card[]),
-    listLive(c.env, { limit: PER, exclude: f ? [f.id] : [] }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env, { exclude: f ? [f.id] : [] }),
+  const slides = await featuredList(c.env, 10);
+  const [latest, evergreen, total] = await Promise.all([
+    listLive(c.env, { limit: PER }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
   ]);
-  const body = `<section class="hero"><div class="wrap hero-in"><div class="hero-tx"><h1>Lebih Paham Kendaraan.<br><em>Lebih Cerdas Berkendara.</em></h1>
+  const hero = slides.length
+    ? `<section class="hs" aria-roledescription="carousel" aria-label="Artikel unggulan"><h1 class="sr">${esc(name)} — ${esc(s.tagline || 'Berita, tutorial, dan panduan otomotif')}</h1><div class="hs-track">${slides.map((a, i) => heroSlide(a, i, slides.length)).join('')}</div></section><script src="/hero-slider.js" defer></script>`
+    : `<section class="hero"><div class="wrap hero-in"><div class="hero-tx"><h1>Lebih Paham Kendaraan.<br><em>Lebih Cerdas Berkendara.</em></h1>
 <p>Berita, tutorial, teknologi, dan panduan otomotif untuk perjalanan Anda.</p><a class="btn" href="#terbaru">Jelajahi Artikel<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
-<div class="hero-art" aria-hidden="true"><img src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div></div></section>
+<div class="hero-art" aria-hidden="true"><img src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div></div></section>`;
+  const body = `${hero}
 <div class="wrap"><nav class="chips" aria-label="Pilihan kategori">${c.cats.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</nav></div>
-${f ? `<section class="wrap sect" aria-labelledby="unggulan"><h2 class="h-sec" id="unggulan">Artikel unggulan</h2><div class="feat">${card(f, { big: true, eager: true })}<div class="feat-side">${support.map(a => card(a)).join('')}</div></div></section>` : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
+${slides.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
 ${latest.length ? `<section class="wrap sect" id="terbaru" aria-labelledby="terbaru-h"><div class="sec-head"><h2 class="h-sec" id="terbaru-h">Terbaru di ${esc(name)}</h2>${total > PER ? '<a class="more-l" href="/?page=2">Lihat semua</a>' : ''}</div><div class="grid">${latest.map(a => card(a)).join('')}</div>${pager('/', 1, total, PER)}</section>` : ''}
 ${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}`;
-  return { title: `${name} — ${s.tagline || ''}`.replace(/ — $/, ''), desc: s.description || '', path: '/', body, ogImage: f?.cover_key || null,
+  return { title: `${name} — ${s.tagline || ''}`.replace(/ — $/, ''), desc: s.description || '', path: '/', body, ogImage: slides[0]?.cover_key || null,
     ld: [{ '@context': 'https://schema.org', '@graph': [orgLd(c), { '@type': 'WebSite', '@id': `${c.origin}/#website`, url: c.origin + '/', name, inLanguage: 'id-ID', publisher: { '@id': `${c.origin}/#organization` },
       potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${c.origin}/cari/?q={search_term_string}` }, 'query-input': 'required name=search_term_string' } }] }] };
 }

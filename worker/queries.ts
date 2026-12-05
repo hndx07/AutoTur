@@ -43,6 +43,11 @@ export async function featured(env: Env): Promise<Card | null> {
   const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} ORDER BY a.is_featured DESC, a.published_at DESC LIMIT 1`).bind(now()).first();
   return r ? toCard(r) : null;
 }
+/** Slider hero: artikel bertanda unggulan lebih dulu, lalu terbaru bila yang unggulan kurang dari n. */
+export async function featuredList(env: Env, n = 10): Promise<Card[]> {
+  const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} ORDER BY a.is_featured DESC, a.published_at DESC LIMIT ?`).bind(now(), n).all();
+  return r.results.map(toCard);
+}
 export async function search(env: Env, q: string, limit = 20): Promise<Card[]> {
   const l = `%${q.replace(/[\\%_]/g, m => '\\' + m)}%`;
   const r = await env.DB.prepare(`${CARD} WHERE ${LIVE} AND (a.title LIKE ?2 ESCAPE '\\' OR a.excerpt LIKE ?2 ESCAPE '\\' OR a.content LIKE ?2 ESCAPE '\\') ORDER BY (a.title LIKE ?2 ESCAPE '\\') DESC, a.published_at DESC LIMIT ?3`).bind(now(), l, limit).all();
