@@ -16,7 +16,7 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261205e';
+export const ASSET_V = '20261205f';
 const isHex32 = (s?: string) => !!s && /^[a-f0-9]{32}$/i.test(s);
 
 // Gambar responsif dari R2 (Worker memilih AVIF/WebP lewat Cloudflare Images saat ?w=… diminta).
@@ -99,8 +99,18 @@ export function pager(base: string, page: number, total: number, per: number): s
   return `<nav class="pager" aria-label="Halaman">${page > 1 ? `<a rel="prev" href="${esc(href(page - 1))}">Sebelumnya</a>` : ''}${out}${page < pages ? `<a rel="next" href="${esc(href(page + 1))}">Berikutnya</a>` : ''}</nav>`;
 }
 
-const SOCIAL: [string, string][] = [['social_instagram', 'Instagram'], ['social_facebook', 'Facebook'], ['social_youtube', 'YouTube'], ['social_x', 'X']];
+const SOCIAL: [string, string][] = [['social_instagram', 'Instagram'], ['social_facebook', 'Facebook'], ['social_youtube', 'YouTube'], ['social_tiktok', 'TikTok'], ['social_x', 'X']];
 export const socialLinks = (s: Settings) => SOCIAL.filter(([k]) => /^https:\/\//.test(s[k] || '')).map(([k, l]) => ({ url: s[k], label: l }));
+
+// Ikon sosial footer (hanya YouTube, TikTok, Instagram): lingkaran gelap + glyph putih buatan sendiri.
+const SOC_ICON: Record<string, string> = {
+  social_youtube: `<path fill-rule="evenodd" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/>`,
+  social_tiktok: `<path d="M16.5 3h-2.9v12.1a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.6a5.5 5.5 0 1 0 4.7 5.4V9.2a6.6 6.6 0 0 0 3.8 1.2V7.5A3.8 3.8 0 0 1 16.5 3z"/>`,
+  social_instagram: `<rect x="4.5" y="4.5" width="15" height="15" rx="4.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.8" cy="7.2" r="1.2"/>`,
+};
+const FOOT_SOCIAL = ['social_instagram', 'social_tiktok', 'social_youtube'];
+/** Wordmark raksasa di dasar footer: teks ditarik pas selebar kolom (textLength), garis dasar sedikit "tenggelam" di tepi bawah, dan memudar ke bawah. */
+const wordmark = (name: string) => `<a class="wm" href="/" aria-label="${esc(name)} — beranda"><svg class="wm-svg" viewBox="0 0 1000 118" role="img" aria-label="${esc(name)}" preserveAspectRatio="xMinYMax meet"><defs><linearGradient id="wmg" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#1E6BFF"/><stop offset=".3" stop-color="#0B3FD0"/><stop offset=".56" stop-color="#2B4EE0"/><stop offset=".61" stop-color="#FF8A00"/><stop offset="1" stop-color="#FFB04A"/></linearGradient><linearGradient id="wmf" x1="0" x2="0" y1="0" y2="1"><stop offset=".74" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient><mask id="wmm"><rect width="1000" height="118" fill="url(#wmf)"/></mask></defs><text x="0" y="124" textLength="1000" lengthAdjust="spacingAndGlyphs" font-family="Archivo,system-ui,sans-serif" font-size="148" font-weight="900" fill="url(#wmg)" mask="url(#wmm)">${esc(name)}</text></svg></a>`;
 
 export function layout(c: Ctx, p: Page): Response {
   const { origin, settings: s } = c, name = s.site_name || 'Ototechpedia';
@@ -109,6 +119,7 @@ export function layout(c: Ctx, p: Page): Response {
   const primary = c.cats.slice(0, 6), more = c.cats.slice(6);
   const nav = primary.map(x => `<a href="/${esc(x.slug)}/"${p.active === x.slug ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')
     + (more.length ? `<details class="more"><summary>Lainnya</summary><div>${more.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</div></details>` : '');
+  const fsoc = FOOT_SOCIAL.filter(k => /^https:\/\//.test(s[k] || '')).map(k => `<li><a href="${esc(s[k])}" rel="noopener nofollow me" target="_blank" aria-label="${esc(SOCIAL.find(x => x[0] === k)![1])}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${SOC_ICON[k]}</svg></a></li>`).join('');
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(p.title)}</title><meta name="description" content="${esc(p.desc)}"><link rel="canonical" href="${esc(canonical)}">${p.prev ? `<link rel="prev" href="${esc(origin + p.prev)}">` : ''}${p.next ? `<link rel="next" href="${esc(origin + p.next)}">` : ''}
 <meta name="robots" content="${robots}"><meta name="theme-color" content="#FF8A00">
@@ -128,12 +139,12 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <form class="srch" role="search" action="/cari/" method="get"><label class="sr" for="q">Cari artikel</label><input id="q" name="q" type="search" placeholder="Cari artikel…" maxlength="80" autocomplete="off"><button type="submit" aria-label="Cari"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></form></div></div></header>
 <main id="isi">${p.body}</main>
 <footer class="foot"><div class="wrap"><div class="foot-grid">
-<div class="fg fg-cod"><h2 class="fh">Car of the Day</h2><a class="fg-logo" href="/" aria-label="${esc(name)} — beranda"><img src="/logo.png" alt="${esc(name)}" width="720" height="195" loading="lazy" decoding="async"></a><p class="fg-cap">${esc(s.tagline || 'Portal pengetahuan & berita otomotif')}</p></div>
+<div class="fg fg-cod"><p class="fg-cap">${esc(s.tagline || 'Portal pengetahuan & berita otomotif')}</p></div>
 <nav class="fg" aria-label="Kategori"><h2 class="fh">Kategori</h2><ul>${c.cats.map(x => `<li><a href="/${esc(x.slug)}/">${esc(x.name)}</a></li>`).join('')}</ul></nav>
 <nav class="fg" aria-label="Redaksi"><h2 class="fh">Redaksi</h2><ul><li><a href="/tentang/">Tentang</a></li><li><a href="/kontak/">Kontak</a></li><li><a href="/pedoman-redaksi/">Pedoman Redaksi</a></li></ul></nav>
-<nav class="fg" aria-label="Sumber"><h2 class="fh">Sumber</h2><ul><li><a href="/cari/">Cari Artikel</a></li><li><a href="/feed.xml">RSS</a></li><li><a href="/sitemap.xml">Peta Situs</a></li>${socialLinks(s).map(x => `<li><a href="${esc(x.url)}" rel="noopener nofollow me" target="_blank">${x.label}</a></li>`).join('')}</ul></nav>
+<nav class="fg" aria-label="Sumber"><h2 class="fh">Sumber</h2><ul><li><a href="/cari/">Cari Artikel</a></li><li><a href="/feed.xml">RSS</a></li><li><a href="/sitemap.xml">Peta Situs</a></li></ul></nav>
 <nav class="fg" aria-label="Legal"><h2 class="fh">Legal</h2><ul><li><a href="/kebijakan-privasi/">Kebijakan Privasi</a></li><li><a href="/sanggahan/">Sanggahan</a></li></ul></nav></div>
-<div class="foot-bottom"><p class="copy">© ${new Date().getUTCFullYear()} ${esc(name)}. Semua hak dilindungi.</p>${CREDIT}</div></div></footer>
+${fsoc ? `<ul class="foot-soc" aria-label="Media sosial">${fsoc}</ul>` : ''}<div class="foot-bottom"><p class="copy">© ${new Date().getUTCFullYear()} ${esc(name)}</p>${CREDIT}</div>${wordmark(name)}</div></footer>
 <script src="/beacon.js?v=${ASSET_V}" defer></script>${isHex32(c.env.CF_BEACON_TOKEN) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${c.env.CF_BEACON_TOKEN}"}'></script>` : ''}
 </body></html>`;
   return new Response(html, { status: p.status || 200, headers: { 'Content-Type': 'text/html; charset=utf-8',
