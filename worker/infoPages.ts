@@ -1,7 +1,7 @@
 // Halaman informasi (SSR, statis): Tentang, Kontak, Kebijakan Privasi, Pedoman Redaksi, Sanggahan.
 // Isi adalah draf standar redaksi dari rencana Ototechpedia — TINJAU ulang (terutama aspek hukum) sebelum rilis publik.
 import { esc } from '../shared/text';
-import type { Ctx, Page } from './render';
+import { adsOn, type Ctx, type Page } from './render';
 
 export const INFO_PATHS = ['/tentang/', '/kontak/', '/kebijakan-privasi/', '/pedoman-redaksi/', '/sanggahan/'];
 
@@ -20,7 +20,7 @@ export function infoPage(path: string, c: Ctx): Page | null {
       body: wrap('Kontak', `<p>Punya saran topik, menemukan kekeliruan, atau ingin bekerja sama? Hubungi redaksi ${name}.</p>${mail ? `<p>Email: <a href="mailto:${esc(mail)}">${esc(mail)}</a></p>` : '<p>Alamat kontak redaksi akan segera ditampilkan di halaman ini.</p>'}
 <p>Untuk koreksi artikel, sebutkan alamat halaman dan bagian yang perlu diperbaiki beserta sumber pembanding bila ada. Lihat juga <a href="/pedoman-redaksi/">kebijakan koreksi kami</a>.</p>`) };
     case '/kebijakan-privasi/': return { ...base, title: `Kebijakan Privasi | ${s.site_name || 'Ototechpedia'}`, desc: `Bagaimana ${s.site_name || 'Ototechpedia'} mengumpulkan statistik kunjungan secara minimal dan menjaga privasi pembaca.`,
-      body: wrap('Kebijakan Privasi', `<p>Kami menghormati privasi pembaca. Situs ini tidak meminta pendaftaran, tidak memiliki kolom komentar, dan tidak memasang cookie pelacak iklan.</p>
+      body: wrap('Kebijakan Privasi', `<p>Kami menghormati privasi pembaca. Situs ini tidak meminta pendaftaran, tidak memiliki kolom komentar, ${adsOn(s) ? 'dan menampilkan iklan Google AdSense (lihat bagian Iklan di bawah).' : 'dan tidak memasang cookie pelacak iklan.'}</p>
 <h2>Statistik kunjungan</h2><p>Untuk memahami artikel mana yang berguna, kami menghitung kunjungan secara agregat:</p>
 <ul><li>Yang dicatat: halaman yang dibuka, asal kunjungan (hanya nama situs perujuk, misalnya mesin pencari), jenis perangkat (ponsel/desktop/tablet), dan negara.</li>
 <li>Yang <b>tidak</b> disimpan: alamat IP, user-agent mentah, atau cookie.</li>
@@ -28,7 +28,7 @@ export function infoPage(path: string, c: Ctx): Page | null {
 <li>Angka agregat harian disimpan maksimal sekitar 13 bulan.</li>
 <li>Sinyal Do Not Track dan Global Privacy Control dihormati: kunjungan tidak dihitung.</li></ul>
 <p>Selain itu, situs dapat memakai Cloudflare Web Analytics, layanan pengukuran tanpa cookie dari penyedia infrastruktur kami, sebagai pembanding.</p>
-<h2>Pihak ketiga</h2><p>Halaman memuat font dari Google Fonts, sehingga peramban Anda dapat terhubung ke server Google untuk mengunduh font tersebut. Tautan keluar membawa Anda ke situs lain dengan kebijakan privasinya sendiri.</p>
+${adsOn(s) ? '<h2>Iklan</h2><p>Kami bekerja sama dengan Google AdSense untuk menayangkan iklan. Google dan mitranya dapat memakai cookie atau pengenal perangkat untuk menayangkan serta mengukur iklan, termasuk iklan yang dipersonalisasi. Anda dapat mengelola atau menonaktifkan personalisasi iklan lewat <a href="https://adssettings.google.com" target="_blank" rel="noopener">Setelan Iklan Google</a>, dan membaca <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">bagaimana Google memakai data dari situs yang menayangkan iklannya</a>. Iklan ditandai jelas dan tidak memengaruhi isi redaksi kami.</p>' : ''}<h2>Pihak ketiga</h2><p>Halaman memuat font dari Google Fonts, sehingga peramban Anda dapat terhubung ke server Google untuk mengunduh font tersebut. Tautan keluar membawa Anda ke situs lain dengan kebijakan privasinya sendiri.</p>
 <h2>Pertanyaan</h2><p>${mail ? `Hubungi kami di <a href="mailto:${esc(mail)}">${esc(mail)}</a>.` : 'Gunakan halaman <a href="/kontak/">Kontak</a>.'}</p>`) };
     case '/pedoman-redaksi/': return { ...base, title: `Pedoman Redaksi | ${s.site_name || 'Ototechpedia'}`, desc: `Standar penulisan, sumber, koreksi, dan penggunaan AI di ${s.site_name || 'Ototechpedia'}.`,
       ld: [{ '@context': 'https://schema.org', '@type': 'WebPage', name: 'Pedoman Redaksi', url: c.origin + path, publisher: org }],

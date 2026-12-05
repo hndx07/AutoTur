@@ -30,4 +30,4 @@ npm run db:migrate:local && npm run db:seed:local
 npm run build && npx wrangler dev
 # panel admin memakai Cloudflare Access: aktifkan di deployment (docs/CLOUDFLARE-ACCESS.md); lokal tidak ada login admin
 ```
-Produksi & checklist rilis: lihat `docs/OPERASIONAL.md`.
+Produksi & checklist rilis: lihat `docs/OPERASIONAL.md`. Iklan AdSense: `docs/ADS.md`.

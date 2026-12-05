@@ -17,4 +17,4 @@ export interface ArticleRow {
 export interface ArticleListItem extends Omit<ArticleRow, 'content'> { category_name: string; category_slug: string; cover_key: string | null }
 export interface ArticleDetail extends ArticleRow { tags: Tag[]; category_slug: string }
 export type Settings = Record<string, string>;
-export const SETTING_KEYS = ['site_name', 'tagline', 'description', 'editor_name', 'contact_email', 'social_instagram', 'social_facebook', 'social_youtube', 'social_tiktok', 'social_x'] as const;
+export const SETTING_KEYS = ['site_name', 'tagline', 'description', 'editor_name', 'contact_email', 'social_instagram', 'social_facebook', 'social_youtube', 'social_tiktok', 'social_x', 'ads_enabled', 'ads_client', 'ads_slot_home', 'ads_slot_article'] as const;

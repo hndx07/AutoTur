@@ -49,7 +49,7 @@ const handler = {
       if (pathname.startsWith('/media/') && (req.method === 'GET' || req.method === 'HEAD')) return serveMedia(req, env, ctx, pathname.slice(7));
       if (pathname === '/.well-known/security.txt') return new Response(SECURITY_TXT(publicOrigin(req, env)), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });
 
-      if (/^\/(ototechpedia\.css|beacon\.js|hero-slider\.js|history-slider\.js)$/.test(pathname)) return env.ASSETS.fetch(req); // jaring pengaman bila run_worker_first tidak mengecualikannya
+      if (/^\/(ototechpedia\.css|beacon\.js|hero-slider\.js|history-slider\.js|ads-init\.js)$/.test(pathname)) return env.ASSETS.fetch(req); // jaring pengaman bila run_worker_first tidak mengecualikannya
       const pg = await pages(req, env, ctx, pathname);
       if (pg) return pg;
     } catch (e) { console.error(e); return json({ error: 'server' }, 500); }
@@ -72,8 +72,8 @@ export default {
     const local = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host.endsWith('.localhost');
     if (!local && (url.protocol === 'http:' || (req.headers.get('cf-visitor') || '').includes('"scheme":"http"'))) {
       url.protocol = 'https:';
-      return secure(new Response(null, { status: 308, headers: { Location: url.toString(), 'Cache-Control': 'no-store' } }), false, url.pathname);
+      return await secure(new Response(null, { status: 308, headers: { Location: url.toString(), 'Cache-Control': 'no-store' } }), false, url.pathname);
     }
-    return secure(await handler.fetch(req, env, ctx), env.CSP_REPORT_ONLY === '1', url.pathname);
+    return await secure(await handler.fetch(req, env, ctx), env.CSP_REPORT_ONLY === '1', url.pathname);
   },
 };

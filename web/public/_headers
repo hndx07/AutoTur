@@ -8,6 +8,9 @@
 /hero-slider.js
   Cache-Control: public, max-age=300, must-revalidate
   X-Content-Type-Options: nosniff
+/ads-init.js
+  Cache-Control: public, max-age=300, must-revalidate
+  X-Content-Type-Options: nosniff
 /beacon.js
   Cache-Control: public, max-age=3600
   X-Content-Type-Options: nosniff

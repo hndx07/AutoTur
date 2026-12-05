@@ -16,7 +16,15 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261205f';
+export const ASSET_V = '20261205g';
+/** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
+export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
+/** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
+export function adSlot(s: Settings, key: 'ads_slot_home' | 'ads_slot_article', cls = ''): string {
+  const slot = s[key] || '';
+  if (!adsOn(s) || !/^\d{6,20}$/.test(slot)) return '';
+  return `<aside class="ad${cls ? ' ' + cls : ''}" aria-label="Iklan"><span class="ad-l">Iklan</span><ins class="adsbygoogle" data-ad-client="${esc(s.ads_client)}" data-ad-slot="${esc(slot)}" data-ad-format="auto" data-full-width-responsive="true"></ins></aside>`;
+}
 const isHex32 = (s?: string) => !!s && /^[a-f0-9]{32}$/i.test(s);
 
 // Gambar responsif dari R2 (Worker memilih AVIF/WebP lewat Cloudflare Images saat ?w=… diminta).
@@ -120,6 +128,7 @@ export function layout(c: Ctx, p: Page): Response {
   const nav = primary.map(x => `<a href="/${esc(x.slug)}/"${p.active === x.slug ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')
     + (more.length ? `<details class="more"><summary>Lainnya</summary><div>${more.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</div></details>` : '');
   const fsoc = FOOT_SOCIAL.filter(k => /^https:\/\//.test(s[k] || '')).map(k => `<li><a href="${esc(s[k])}" rel="noopener nofollow me" target="_blank" aria-label="${esc(SOCIAL.find(x => x[0] === k)![1])}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${SOC_ICON[k]}</svg></a></li>`).join('');
+  const hasAds = adsOn(s) && !p.noindex && !(p.status && p.status >= 400) && p.body.includes('class="adsbygoogle"');
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(p.title)}</title><meta name="description" content="${esc(p.desc)}"><link rel="canonical" href="${esc(canonical)}">${p.prev ? `<link rel="prev" href="${esc(origin + p.prev)}">` : ''}${p.next ? `<link rel="next" href="${esc(origin + p.next)}">` : ''}
 <meta name="robots" content="${robots}"><meta name="theme-color" content="#FF8A00">
@@ -131,7 +140,7 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/ototechpedia.css?v=${ASSET_V}">${(p.ld || []).map(ld).join('')}</head><body>
+<link rel="stylesheet" href="/ototechpedia.css?v=${ASSET_V}">${hasAds ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(s.ads_client)}" crossorigin="anonymous"></script>` : ''}${(p.ld || []).map(ld).join('')}</head><body>
 <a class="skip" href="#isi">Langsung ke konten</a>
 <header class="top"><div class="wrap bar">${logoHtml(name)}
 <input type="checkbox" id="mn" class="mn-t" aria-label="Buka menu"><label for="mn" class="mn-b" aria-hidden="true"><i></i></label>
@@ -145,8 +154,8 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <nav class="fg" aria-label="Sumber"><h2 class="fh">Sumber</h2><ul><li><a href="/cari/">Cari Artikel</a></li><li><a href="/feed.xml">RSS</a></li><li><a href="/sitemap.xml">Peta Situs</a></li></ul></nav>
 <nav class="fg" aria-label="Legal"><h2 class="fh">Legal</h2><ul><li><a href="/kebijakan-privasi/">Kebijakan Privasi</a></li><li><a href="/sanggahan/">Sanggahan</a></li></ul></nav></div>
 ${fsoc ? `<ul class="foot-soc" aria-label="Media sosial">${fsoc}</ul>` : ''}<div class="foot-bottom"><p class="copy">© ${new Date().getUTCFullYear()} ${esc(name)}</p>${CREDIT}</div>${wordmark(name)}</div></footer>
-<script src="/beacon.js?v=${ASSET_V}" defer></script>${isHex32(c.env.CF_BEACON_TOKEN) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${c.env.CF_BEACON_TOKEN}"}'></script>` : ''}
+<script src="/beacon.js?v=${ASSET_V}" defer></script>${hasAds ? `<script src="/ads-init.js?v=${ASSET_V}" defer></script>` : ''}${isHex32(c.env.CF_BEACON_TOKEN) ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${c.env.CF_BEACON_TOKEN}"}'></script>` : ''}
 </body></html>`;
-  return new Response(html, { status: p.status || 200, headers: { 'Content-Type': 'text/html; charset=utf-8',
+  return new Response(html, { status: p.status || 200, headers: { 'Content-Type': 'text/html; charset=utf-8', ...(hasAds ? { 'X-Ads': '1' } : {}),
     'Cache-Control': p.status === 404 || p.noindex ? 'no-store' : 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' } });
 }

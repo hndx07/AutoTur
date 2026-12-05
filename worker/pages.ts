@@ -6,7 +6,7 @@ import { renderMarkdown } from '../shared/markdown';
 import { articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
 import { HISTORY_SLUG, loadHistory, popularHistory } from './history';
 import type { HistoryEvent } from '../shared/history';
-import { ASSET_V, card, catChips, heroSlide, img, layout, pager, sajianKami, socialLinks, type Ctx, type Page } from './render';
+import { ASSET_V, card, catChips, heroSlide, img, layout, pager, sajianKami, socialLinks, type Ctx, type Page, adSlot, adsOn } from './render';
 import { infoPage, INFO_PATHS } from './infoPages';
 import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } from './sitemap';
 import { clientIp, overLimit } from './util';
@@ -69,6 +69,7 @@ async function home(c: Ctx, url: URL): Promise<Page> {
 ${sajianKami(c.cats)}
 ${slides.length ? '' : `<section class="wrap sect empty"><h2 class="h-sec">Belum ada artikel</h2><p>Artikel pertama akan tampil di sini setelah diterbitkan.</p></section>`}
 ${latest.length ? `<section class="wrap sect" id="terbaru" aria-labelledby="terbaru-h"><div class="sec-head"><h2 class="h-sec" id="terbaru-h">Terbaru di ${esc(name)}</h2>${total > PER ? '<a class="more-l" href="/?page=2">Lihat semua</a>' : ''}</div><div class="grid">${latest.map(a => card(a)).join('')}</div>${pager('/', 1, total, PER)}</section>` : ''}
+${latest.length ? adSlot(s, 'ads_slot_home') : ''}
 ${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}
 ${historySlider(hist.title, hist.intro, sejarah)}`;
   return { title: `${name} — ${s.tagline || ''}`.replace(/ — $/, ''), desc: s.description || '', path: '/', body, ogImage: slides[0]?.cover_key || null,
@@ -83,13 +84,20 @@ async function category(c: Ctx, cat: Category, url: URL): Promise<Page> {
   const title = (cat.seo_title || `${cat.name} Otomotif`) + (page > 1 ? ` — halaman ${page}` : '') + ` | ${name}`;
   const desc = cat.seo_description || cat.description || c.settings.description || '';
   const body = `<div class="wrap sect">${crumbHtml([['Beranda', '/'], [cat.name]])}<header class="cat-head"><h1>${esc(cat.name)}</h1>${cat.description ? `<p class="lede">${esc(cat.description)}</p>` : ''}</header>
-${cat.slug === 'harga' ? `<p class="note">${esc(PRICE_NOTE)}</p>` : ''}${list.length ? `<div class="grid">${list.map(a => card(a)).join('')}</div>${pager(base, page, total, PER)}` : '<p class="empty">Belum ada artikel di kategori ini.</p>'}</div>`;
+${cat.slug === 'harga' ? `<p class="note">${esc(PRICE_NOTE)}</p>` : ''}${list.length ? `<div class="grid">${list.map(a => card(a)).join('')}</div>${list.length >= 6 ? adSlot(c.settings, 'ads_slot_home') : ''}${pager(base, page, total, PER)}` : '<p class="empty">Belum ada artikel di kategori ini.</p>'}</div>`;
   return { title, desc, path: base, canonical: c.origin + withPage(base, page), prev: page > 1 ? withPage(base, page - 1) : undefined, next: page * PER < total ? withPage(base, page + 1) : undefined, active: cat.slug, body,
     ogImage: list[0]?.cover_key || null, ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat.name, description: desc, url: c.origin + base, inLanguage: 'id-ID', isPartOf: { '@id': `${c.origin}/#website` } }, { '@context': 'https://schema.org', ...crumbs(c, [['Beranda', '/'], [cat.name, base]]) }] };
 }
 
 // ---------- Artikel ----------
 const linkify = (line: string) => esc(line).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" rel="noopener nofollow" target="_blank">$1</a>');
+/** Sisipkan iklan sebelum <h2> kedua (selalu di tingkat atas isi, tidak memecah paragraf/daftar). Artikel < 2 subjudul tidak disisipi. */
+function injectAd(html: string, ad: string): string {
+  if (!ad) return html;
+  const first = html.indexOf('<h2'); if (first < 0) return html;
+  const second = html.indexOf('<h2', first + 3); if (second < 0) return html;
+  return html.slice(0, second) + ad + html.slice(second);
+}
 function articlePage(c: Ctx, a: Full, rel: Card[], preview = false): Page {
   const name = c.settings.site_name || 'Ototechpedia', path = `/${a.category_slug}/${a.slug}/`, url = c.origin + path;
   const { html, headings } = renderMarkdown(a.content);
@@ -105,9 +113,10 @@ function articlePage(c: Ctx, a: Full, rel: Card[], preview = false): Page {
 <p class="meta"><span>Oleh <b>${esc(author)}</b></span>${a.published_at ? `<span>Terbit <time datetime="${esc(a.published_at)}">${fmtDate(a.published_at)}</time></span>` : ''}${modified ? `<span>Diperbarui <time datetime="${esc(modified)}">${fmtDate(modified)}</time></span>` : ''}<span>${a.minutes} mnt baca</span></p></header></div>
 ${a.cover_key ? `<figure class="art-cover wrap-w">${img(a.cover_key, a.cover_alt || a.title, { w: a.cover_w, h: a.cover_h, sizes: '(min-width:1100px) 1080px, 100vw', eager: true })}${a.cover_caption ? `<figcaption>${esc(a.cover_caption)}</figcaption>` : ''}</figure>` : ''}
 <div class="wrap-n">${h2.length >= 3 ? `<details class="toc" open><summary>Daftar isi</summary><ol>${h2.map(h => `<li><a href="#${esc(h.id)}">${esc(h.text)}</a></li>`).join('')}</ol></details>` : ''}
-<div class="prose">${html}</div>
+<div class="prose">${injectAd(html, preview ? '' : adSlot(c.settings, 'ads_slot_article'))}</div>
 ${a.category_slug === 'tutorial' ? `<aside class="note warn"><b>Catatan keselamatan.</b> ${esc(SAFETY)}</aside>` : ''}${a.category_slug === 'harga' ? `<aside class="note"><b>Catatan harga.</b> ${esc(PRICE_NOTE)}</aside>` : ''}
 ${srcs.length ? `<section class="srcs"><h2>Sumber &amp; referensi</h2><ul>${srcs.map(x => `<li>${linkify(x)}</li>`).join('')}</ul></section>` : ''}
+${preview ? '' : adSlot(c.settings, 'ads_slot_article')}
 ${a.tags.length ? `<p class="tags">${a.tags.map(t => `<a href="/tag/${esc(t.slug)}/" rel="tag">${esc(t.name)}</a>`).join('')}</p>` : ''}</div></article>
 ${rel.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Baca juga</h2><div class="grid g3">${rel.map(x => card(x)).join('')}</div></div></section>` : ''}`;
   const ldArticle = { '@context': 'https://schema.org', '@type': isNews ? 'NewsArticle' : 'Article', headline: a.title.slice(0, 110), description: desc, image: [imgUrl], inLanguage: 'id-ID',
@@ -180,6 +189,7 @@ export async function pages(req: Request, env: Env, ctx: ExecutionContext, path:
 async function route(c: Ctx, req: Request, url: URL, path: string): Promise<Response> {
   const L = (p: Page | Response | null) => (p instanceof Response ? p : p ? layout(c, p) : notFound(c));
   if (path === '/robots.txt') return robotsTxt(c.origin);
+  if (path === '/ads.txt') return new Response(adsOn(c.settings) ? `google.com, ${c.settings.ads_client.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n` : '# belum dikonfigurasi\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
   if (path === '/sitemap.xml') return sitemapIndex(c.env, c.origin);
   if (path === '/sitemap-articles.xml') return sitemapArticles(c.env, c.origin);
   if (path === '/sitemap-categories.xml') return sitemapCategories(c.env, c.origin, c.cats, c.cats.some(x => x.slug === HISTORY_SLUG) ? INFO_PATHS : [...INFO_PATHS, `/${HISTORY_SLUG}/`]);

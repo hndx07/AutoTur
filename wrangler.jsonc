@@ -9,7 +9,7 @@
     "directory": "./web/dist",
     "binding": "ASSETS",
     "not_found_handling": "none",
-    "run_worker_first": ["/*", "!/assets/*", "!/ototechpedia.css", "!/beacon.js", "!/hero-slider.js", "!/history-slider.js", "!/favicon*", "!/apple-touch-icon.png", "!/logo*", "!/og-default.png", "!/site.webmanifest"]
+    "run_worker_first": ["/*", "!/assets/*", "!/ototechpedia.css", "!/beacon.js", "!/hero-slider.js", "!/history-slider.js", "!/ads-init.js", "!/favicon*", "!/apple-touch-icon.png", "!/logo*", "!/og-default.png", "!/site.webmanifest"]
   },
   // D1: database utama CMS + Better Auth.
   "d1_databases": [

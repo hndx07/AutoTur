@@ -178,6 +178,9 @@ export async function settingsSave({ env, req, me, ctx }: Ctx) {
     if (!(k in b)) continue;
     let v = clean(b[k], k === 'description' ? 300 : 160);
     if (k.startsWith('social_') && v && !/^https:\/\/[^\s]+$/.test(v)) return json({ error: 'url', detail: `${k}: gunakan URL https://` }, 400);
+    if (k === 'ads_enabled' && v !== '' && v !== '0' && v !== '1') return json({ error: 'ads', detail: 'ads_enabled: 0 atau 1' }, 400);
+    if (k === 'ads_client' && v && !/^ca-pub-\d{10,20}$/.test(v)) return json({ error: 'ads', detail: 'ads_client: format ca-pub-1234567890123456' }, 400);
+    if (k.startsWith('ads_slot_') && v && !/^\d{6,20}$/.test(v)) return json({ error: 'ads', detail: `${k}: isi angka ID unit iklan (data-ad-slot)` }, 400);
     if (k === 'contact_email' && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return json({ error: 'email' }, 400);
     st.push(env.DB.prepare('INSERT INTO site_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at').bind(k, v, now));
   }

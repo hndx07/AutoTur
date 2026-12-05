@@ -206,3 +206,10 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .hs-btns button:hover{background:var(--accent);border-color:var(--accent);color:var(--ink)}.hs-btns svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:639px){.hs-dots button{width:16px}.hs-dots button[aria-current=true]::before{width:16px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.hs-track{scroll-behavior:auto}}
+
+/* Slot iklan: wadah ber-min-height agar tidak menggeser tata letak; disembunyikan bila tidak terisi. */
+.ad{display:block;margin:2em auto;max-width:100%;min-height:280px;text-align:center;overflow:hidden}
+.ad .ad-l{display:block;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;margin-bottom:6px}
+.ad .adsbygoogle{display:block;min-height:250px}
+.ad:has(ins[data-ad-status="unfilled"]){display:none}
+.ad-wide{margin-inline:auto}
