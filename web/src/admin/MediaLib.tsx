@@ -1,20 +1,24 @@
 import { useRef, useState } from 'react';
 import { api, errMsg, upload } from './api';
-import { Modal, Pager, Status, useLoad } from './ui';
+import { Modal, Pager, Status, fmtBytes, useLoad } from './ui';
+import StorageCard from './Storage';
 import type { MediaRow } from '../../../shared/types';
 import { fmtDateShort } from '../../../shared/text';
 
 type Page = { rows: MediaRow[]; total: number; page: number; per: number };
-const kb = (n: number) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB');
+const kb = fmtBytes;
 export const thumb = (m: { object_key: string }) => `/media/${m.object_key}?w=320`;
 
 export function Uploader({ onDone, alt = '' }: { onDone: (m: MediaRow) => void; alt?: string }) {
   const ref = useRef<HTMLInputElement>(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
   const pick = async (files: FileList | null) => {
-    if (!files?.length) return; setBusy(true); setErr('');
-    try { for (const f of Array.from(files)) onDone(await upload(f, alt)); } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); if (ref.current) ref.current.value = ''; }
+    if (!files?.length) return; setBusy(true); setErr(''); setInfo('');
+    let before = 0, after = 0;
+    try { for (const f of Array.from(files)) { const m = await upload(f, alt); before += f.size; after += m.size_bytes; onDone(m); } if (before > after) setInfo(`Dikompres otomatis: ${fmtBytes(before)} → ${fmtBytes(after)} (hemat ${fmtBytes(before - after)}).`); }
+    catch (e) { setErr(errMsg(e)); } finally { setBusy(false); if (ref.current) ref.current.value = ''; }
   };
-  return <div className="upl"><input ref={ref} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onChange={e => pick(e.target.files)} /><button disabled={busy} onClick={() => ref.current?.click()}>{busy ? 'Mengunggah…' : '+ Unggah gambar'}</button><span className="dim"> PNG, JPG, WebP, GIF · maks 8 MB</span>{err && <p className="err" role="alert">{err}</p>}</div>;
+  return <div className="upl"><input ref={ref} type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden onChange={e => pick(e.target.files)} /><button disabled={busy} onClick={() => ref.current?.click()}>{busy ? 'Mengunggah…' : '+ Unggah gambar'}</button><span className="dim"> PNG, JPG, WebP, GIF · otomatis dikecilkan ke WebP ≤ 1920 px · GIF maks 3 MB</span>{info && <p className="ok" role="status">{info}</p>}{err && <p className="err" role="alert">{err}</p>}</div>;
 }
 
 export function MediaPicker({ onPick, onClose }: { onPick: (m: MediaRow) => void; onClose: () => void }) {
@@ -44,7 +48,7 @@ export default function MediaLibrary() {
   return (
     <>
       <div className="ph-head"><div><h1>Media Library</h1><p className="dim">Unggahan disimpan di Cloudflare R2. Isi teks alternatif untuk aksesibilitas dan SEO.</p></div><button className="g" onClick={cleanup}>Bersihkan media tak terpakai</button></div>
-      <Uploader onDone={() => { setPage(1); reload(); }} />{msg && <p className="ok" role="status">{msg}</p>}<Status err={err} loading={loading && !data} />
+      <StorageCard onChange={reload} /><Uploader onDone={() => { setPage(1); reload(); }} />{msg && <p className="ok" role="status">{msg}</p>}<Status err={err} loading={loading && !data} />
       {data && (data.rows.length ? <div className="mgrid big">{data.rows.map(m => <button key={m.id} className="mitem" onClick={() => setSel({ ...m })}><img src={thumb(m)} alt={m.alt_text} loading="lazy" onError={e => ((e.target as HTMLImageElement).style.visibility = 'hidden')} /><small>{m.alt_text || '(tanpa alt)'}</small><small className="dim">{m.width && m.height ? `${m.width}×${m.height} · ` : ''}{kb(m.size_bytes)} · dipakai {m.used_in ?? 0}×{m.is_public ? '' : ' · privat'}</small></button>)}</div> : <p className="empty">Belum ada media.</p>)}
       {data && <Pager page={data.page} total={data.total} per={data.per} onPage={setPage} />}
       {sel && <Modal title="Detail media" onClose={() => setSel(null)}>

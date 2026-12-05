@@ -91,3 +91,8 @@ main{flex:1;min-width:0;padding:8px 0 24px}.wrap{max-width:1180px;margin:0 auto}
 .pt fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 12px 4px;margin:0 0 14px;max-height:200px;overflow:auto}.pt legend{font-weight:700;font-size:13px;padding:0 6px}.pt fieldset .chk{margin-bottom:6px;font-weight:400}
 .pt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 12px}.pt code{background:#f4f4f5;padding:1px 5px;border-radius:5px;font-size:.9em}
 .mdi textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5;margin-bottom:10px}.mdi .row{margin-bottom:8px}.mdi p{margin:8px 0 0}.mdi .note2{margin:8px 0 0}
+
+/* Analitik storage */
+.stor .pbar{height:10px;background:var(--surface);border-radius:99px;overflow:hidden;margin:8px 0 4px}.stor .pbar i{display:block;height:100%;background:var(--accent-d);border-radius:99px}.stor .pbar.warn i{background:#d97706}.stor .pbar.crit i{background:#dc2626}
+.stor .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}.stor .mini div{background:var(--surface);border-radius:10px;padding:10px 12px;display:grid;gap:2px}.stor .mini small{color:var(--muted)}.stor .mini b{font-size:18px}
+.stor .tip{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0}

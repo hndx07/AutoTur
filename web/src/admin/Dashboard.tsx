@@ -4,6 +4,7 @@ import { LineChart } from './Charts';
 import { STATUS_LABEL, type ArticleStatus } from '../../../shared/types';
 import { fmtDateShort } from '../../../shared/text';
 import { Icon } from './icons';
+import StorageCard from './Storage';
 
 interface Sum { status: Record<string, number>; published_30d: number; categories: number; media: number;
   recent: { id: string; title: string; status: ArticleStatus; updated_at: string; category_name: string }[];
@@ -32,6 +33,7 @@ export default function Dashboard({ onNav, onEdit }: { onNav: (k: string) => voi
         <section className="card2"><h2><Icon n="alert" />Aktivitas artikel {pending ? `(${pending} belum terbit)` : ''}</h2>
           {d.recent.length ? <ul className="plain">{d.recent.map(r => <li key={r.id}><button className="lnk" onClick={() => onEdit(r.id)}>{r.title}</button><small className="dim">{r.category_name} · {fmtDateShort(r.updated_at)}</small><span className={`pill ${r.status}`}>{STATUS_LABEL[r.status]}</span></li>)}</ul> : <p className="empty">Belum ada artikel. Mulai dengan artikel pertama.</p>}</section>
       </div>
+      <StorageCard />
     </>
   );
 }

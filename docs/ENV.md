@@ -5,7 +5,7 @@
 |---|---|
 | `DB` (D1) | Konten, log, analytics. Isi `database_id` setelah `wrangler d1 create ototechpedia`. |
 | `MEDIA` (R2) | Bucket `ototechpedia-media` (buat: `wrangler r2 bucket create ototechpedia-media`). |
-| `IMAGES` | Cloudflare Images binding; tanpa ini gambar disajikan apa adanya. |
+| `IMAGES` | Cloudflare Images binding: resize WebP responsif, kompresi sisi server, dan tombol “Optimalkan gambar lama”. Tanpa ini gambar disajikan apa adanya (unggahan baru tetap dikompres di browser). |
 | `RATE_LIMITER_*` | Admin, upload, collect analytics, pencarian. |
 
 ## Variabel (tidak rahasia)

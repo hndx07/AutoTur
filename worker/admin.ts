@@ -3,7 +3,7 @@ import type { Env } from './env';
 import { logDeniedAccess, requireAdmin } from './auth';
 import { json, clientIp, overLimit, sameOrigin } from './util';
 import * as C from './content';
-import { mediaCleanup, mediaDelete, mediaList, mediaUpdate, mediaUpload } from './media';
+import { mediaCleanup, mediaDelete, mediaList, mediaOptimize, mediaUpdate, mediaUpload, storageSummary } from './media';
 import { analyticsSummary, dashboardSummary } from './analytics';
 
 export async function admin(req: Request, env: Env, ctx: ExecutionContext, parts: string[]): Promise<Response> {
@@ -32,13 +32,15 @@ export async function admin(req: Request, env: Env, ctx: ExecutionContext, parts
         if (!id) return M === 'GET' ? C.tagsList(c) : bad();
         return M === 'DELETE' ? C.tagDelete(c, id) : bad();
       case 'media':
-        if (id === 'cleanup') return M === 'POST' ? mediaCleanup(env, me, ctx) : bad();
+        if (id === 'cleanup') return M === 'POST' ? mediaCleanup(env, me, ctx, url) : bad();
+        if (id === 'optimize') return M === 'POST' ? mediaOptimize(env, me, url, ctx) : bad();
         if (!id) {
           if (M === 'GET') return mediaList(env, url);
           if (M === 'POST') { if (await overLimit(env.RATE_LIMITER_UPLOAD, me.id, 'upload', 20)) return json({ error: 'rate' }, 429); return mediaUpload(env, req, url, me, ctx); }
           return bad();
         }
         return M === 'PUT' ? mediaUpdate(env, req, me, id, ctx) : M === 'DELETE' ? mediaDelete(env, me, id, ctx) : bad();
+      case 'storage': return M === 'GET' ? storageSummary(env, url) : bad();
       case 'settings': return M === 'GET' ? C.settingsGet(c) : M === 'PUT' ? C.settingsSave(c) : bad();
       case 'redirects': return M === 'GET' ? C.redirectsList(c) : M === 'POST' ? C.redirectCreate(c) : M === 'DELETE' ? C.redirectDelete(c) : bad();
       case 'seo': return id === 'audit' && M === 'GET' ? C.seoAudit(c) : bad();

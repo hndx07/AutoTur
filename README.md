@@ -8,7 +8,7 @@ Hasil transformasi repository RUtusDev menjadi CMS editorial sesuai dokumen *Ren
 | Panel admin `/ruang-editor/` | React 18 + Vite + TypeScript (tidak ditautkan dari halaman publik) |
 | Database | Cloudflare **D1** (`db/migrations`) |
 | Autentikasi admin | **Cloudflare Access** (JWT diverifikasi di Worker, allowlist email, MFA lewat policy Access) |
-| Media | Cloudflare **R2** + Images binding (AVIF/WebP responsif) |
+| Media | Cloudflare **R2** + Images binding (WebP responsif, kompresi saat unggah, analitik storage di Dashboard) |
 | Analytics | First-party agregat di D1 (`/api/analytics/collect`) + Cloudflare Web Analytics opsional |
 
 ## Struktur
