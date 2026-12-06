@@ -28,6 +28,9 @@ export default function App() {
     setLoading(true);
     try { setMe(await api<Me>('me')); setErr(''); } catch (e) { setMe(null); setErr(errMsg(e)); } finally { setLoading(false); }
   }, []);
+  const [siteName, setSiteName] = useState('Autotechpedia');
+  useEffect(() => { if (!me) return; api<Record<string, string>>('settings').then(d => { if (d?.site_name) setSiteName(d.site_name); }).catch(() => { /* pakai nama bawaan */ }); }, [me]);
+  useEffect(() => { const h = (e: Event) => { const n = (e as CustomEvent<string>).detail; if (n) setSiteName(n); }; window.addEventListener('sitename', h); return () => window.removeEventListener('sitename', h); }, []);
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { const h = () => setRoute(parse()); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h); }, []);
   const go = useCallback((k: string) => { location.hash = k; setDrawer(false); window.scrollTo(0, 0); }, []);
@@ -59,7 +62,7 @@ export default function App() {
       <header className="top">
         <div className="tl">
           <button className="ib menu" onClick={() => setDrawer(!drawer)} aria-label="Menu"><Icon n={drawer ? 'x' : 'menu'} s={20} /></button>
-          <div className="brand"><Mark h={30} /><b>ototech<span>pedia</span></b></div>
+          <div className="brand"><Mark h={30} /><b className="brand-t">{siteName}</b></div>
           <span className="sub">Dashboard Administrator</span>
         </div>
         <div className="tr">
@@ -70,7 +73,7 @@ export default function App() {
       </header>
       <div className="body">
         <aside className="side"><nav>{menu}</nav>
-          <div className="foot"><b>Ototechpedia CMS</b><span>Artikel, media, SEO &amp; statistik pengunjung dalam satu panel.</span></div>
+          <div className="foot"><b>Autotechpedia CMS</b><span>Artikel, media, SEO &amp; statistik pengunjung dalam satu panel.</span></div>
         </aside>
         {drawer && <div className="drawer"><div className="shade" onClick={() => setDrawer(false)} /><div className="sheet2"><nav>{menu}</nav><button className="g wide" onClick={signOut}>Keluar Akun</button></div></div>}
         <main><div className="wrap">{view}</div></main>

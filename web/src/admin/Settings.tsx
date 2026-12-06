@@ -9,7 +9,7 @@ export default function Settings() {
   const { data, err, loading } = useLoad(() => api<Record<string, string>>('settings'), []);
   const [f, setF] = useState<Record<string, string>>({}), [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null);
   useEffect(() => { if (data) setF(data); }, [data]);
-  const save = async (e: React.FormEvent) => { e.preventDefault(); try { await api('settings', { method: 'PUT', json: f }); setMsg({ t: 'Pengaturan tersimpan.' }); } catch (x) { setMsg({ t: errMsg(x), bad: true }); } };
+  const save = async (e: React.FormEvent) => { e.preventDefault(); try { await api('settings', { method: 'PUT', json: f }); window.dispatchEvent(new CustomEvent('sitename', { detail: f.site_name })); setMsg({ t: 'Pengaturan tersimpan.' }); } catch (x) { setMsg({ t: errMsg(x), bad: true }); } };
   return (<><div className="ph-head"><div><h1>Pengaturan</h1><p className="dim">Identitas dan kontak yang tampil di situs publik. Rahasia (kunci, token) tidak disimpan di sini.</p></div></div>
     <Status err={err} loading={loading && !data} />
     {data && <form className="card2 form" onSubmit={save}>{FIELDS.map(([k, l, t]) => t === 'bool' ? <label key={k} className="row"><input type="checkbox" checked={f[k] === '1'} onChange={e => setF({ ...f, [k]: e.target.checked ? '1' : '0' })} /> {l}</label> : <label key={k}>{l}{t === 'area' ? <textarea rows={3} maxLength={300} value={f[k] || ''} onChange={e => setF({ ...f, [k]: e.target.value })} /> : <input value={f[k] || ''} maxLength={160} onChange={e => setF({ ...f, [k]: e.target.value })} />}</label>)}
