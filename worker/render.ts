@@ -12,11 +12,21 @@ export interface Ctx { env: Env; origin: string; settings: Settings; cats: Categ
 
 export const MARK = '<img class="mark" src="/logo-mark.png" alt="" width="371" height="320" decoding="async">';
 export const ld = (o: unknown) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
-export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="${esc(name)} — beranda"><img src="/logo.png" alt="${esc(name)}" width="720" height="195" decoding="async"></a>`;
+/** Warna wordmark (sama dengan gradien footer). Dipakai untuk menghitung warna per huruf di slide brand. */
+const WM_STOPS: [number, number[]][] = [[0, [30, 107, 255]], [.3, [11, 63, 208]], [.56, [43, 78, 224]], [.61, [255, 138, 0]], [1, [255, 176, 74]]];
+export const wmColor = (t: number): string => {
+  for (let i = 1; i < WM_STOPS.length; i++) {
+    const [t1, c1] = WM_STOPS[i], [t0, c0] = WM_STOPS[i - 1];
+    if (t <= t1) { const k = (t - t0) / (t1 - t0 || 1); return '#' + c0.map((v, j) => Math.round(v + (c1[j] - v) * k).toString(16).padStart(2, '0')).join(''); }
+  }
+  return '#FFB04A';
+};
+/** Logo header: ikon (logo-mark.png, tanpa tulisan) + nama situs sebagai teks bergradien yang sama dengan footer. Nama dari Pengaturan admin (site_name). */
+export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="${esc(name)} — beranda"><img class="logo-mk" src="/logo-mark.png" alt="" width="371" height="320" decoding="async"><span class="logo-t">${esc(name)}</span></a>`;
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261206a';
+export const ASSET_V = '20261206b';
 /** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
 export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
 /** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
@@ -89,7 +99,8 @@ export const catChips = (cats: { slug: string; name: string }[], label = 'Piliha
 export function brandSlide(name: string, tagline: string, cats: { slug: string; name: string }[], total: number): string {
   const m = /^(.+?)(pedia)$/i.exec(name), w1 = m ? m[1] : name, w2 = m ? m[2] : '';
   let k = 0;
-  const letters = (t: string, cls: string) => [...t.toUpperCase()].map(ch => `<span class="${cls}" style="--i:${k++}">${esc(ch)}</span>`).join('');
+  const nL = [...name].length;
+  const letters = (t: string, cls: string) => [...t.toUpperCase()].map(ch => { const i = k++; return `<span class="${cls}" style="--i:${i};color:${wmColor((i + .5) / nL)}">${esc(ch)}</span>`; }).join('');
   return `<article class="hs-slide hs-brand" role="group" aria-roledescription="slide" aria-label="1 dari ${total}" data-title="${esc(name)}"><div class="hs-media hs-bg" aria-hidden="true"></div>
 <div class="hs-brand-in"><div class="bd-art" aria-hidden="true"><i class="bd-ring bd-r1"></i><i class="bd-ring bd-r2"></i><img class="bd-mark" src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div>
 <p class="bd-word" aria-hidden="true"><span class="bd-w1">${letters(w1, 'bd-l')}</span>${w2 ? `<span class="bd-w2">${letters(w2, 'bd-l')}</span>` : ''}</p>
