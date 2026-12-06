@@ -26,7 +26,7 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261206c';
+export const ASSET_V = '20261206d';
 /** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
 export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
 /** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
@@ -100,7 +100,7 @@ export function brandSlide(name: string, tagline: string, cats: { slug: string; 
   const m = /^(.+?)(pedia)$/i.exec(name), w1 = m ? m[1] : name, w2 = m ? m[2] : '';
   let k = 0;
   const nL = [...name].length;
-  const letters = (t: string, cls: string) => [...t].map(ch => { const i = k++; return `<span class="${cls}" style="--i:${i};color:${wmColor((i + .5) / nL)}">${esc(ch)}</span>`; }).join('');
+  const letters = (t: string, cls: string) => [...t].map(ch => { const i = k++; return `<span class="${cls}" style="--i:${i}">${esc(ch)}</span>`; }).join('');
   return `<article class="hs-slide hs-brand" role="group" aria-roledescription="slide" aria-label="1 dari ${total}" data-title="${esc(name)}"><div class="hs-media hs-bg" aria-hidden="true"></div>
 <div class="hs-brand-in"><div class="bd-art" aria-hidden="true"><i class="bd-ring bd-r1"></i><i class="bd-ring bd-r2"></i><img class="bd-mark" src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div>
 <p class="bd-word" aria-hidden="true"><span class="bd-w1">${letters(w1, 'bd-l')}</span>${w2 ? `<span class="bd-w2">${letters(w2, 'bd-l')}</span>` : ''}</p>

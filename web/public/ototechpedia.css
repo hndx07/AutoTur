@@ -376,3 +376,8 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .hs-pin{position:relative}
 .hs-pin>.hs{position:sticky;top:var(--hdr,72px);z-index:1}
 .hs-pin>.sj{z-index:5}
+
+/* Nama situs di slide brand: gradien yang sama dengan wordmark footer. Gradien dipasang di pembungkus (atribut style inline diblokir CSP di halaman tanpa iklan), huruf transparan. */
+.bd-word{width:max-content;max-width:100%;margin-inline:auto;background:linear-gradient(90deg,#1E6BFF 0,#0B3FD0 30%,#2B4EE0 56%,#FF8A00 61%,#FFB04A 100%);-webkit-background-clip:text;background-clip:text;animation:bd-up .7s var(--e) .4s both}
+.bd-w1,.bd-w2{color:transparent;-webkit-text-fill-color:transparent}
+.bd-l{display:inline;animation:none}
