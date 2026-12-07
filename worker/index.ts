@@ -12,7 +12,7 @@ import { bumpContent } from './util';
 export type { Env };
 const ADMIN_BASE = '/ruang-editor';
 
-const SECURITY_TXT = (origin: string) => `Contact: ${origin}/kontak/\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: id, en\nCanonical: ${origin}/.well-known/security.txt\n`;
+const SECURITY_TXT = (origin: string) => `Contact: mailto:info@autotechpedia.com\nContact: ${origin}/kontak/\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: id, en\nCanonical: ${origin}/.well-known/security.txt\n`;
 const publicOrigin = (req: Request, env: Env) => {
   const requestOrigin = new URL(req.url).origin;
   return requestOrigin.endsWith('.workers.dev') ? requestOrigin : new URL(env.SITE_URL).origin;

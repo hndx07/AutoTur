@@ -50,3 +50,6 @@ export function timeAgo(iso: string | null | undefined, nowMs = Date.now()): str
   if (s < 7 * 86400) return `${Math.floor(s / 86400)} hari lalu`;
   return fmtDateShort(iso);
 }
+
+/** Satu-satunya alamat email publik situs (footer, Kontak, Privasi, security.txt). */
+export const PUBLIC_EMAIL = 'info@autotechpedia.com';

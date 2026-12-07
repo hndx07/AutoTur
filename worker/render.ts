@@ -1,7 +1,7 @@
 // Kerangka HTML halaman publik (SSR): head SEO lengkap, header, footer. Tanpa tautan login admin.
 import type { Env } from './env';
 import type { Category, Settings } from '../shared/types';
-import { esc, fmtDateShort, timeAgo } from '../shared/text';
+import { esc, fmtDateShort, timeAgo, PUBLIC_EMAIL } from '../shared/text';
 import type { Card } from './queries';
 
 export interface Page {
@@ -193,7 +193,7 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <form class="srch" role="search" action="/cari/" method="get"><label class="sr" for="q">Cari artikel</label><input id="q" name="q" type="search" placeholder="Cari artikel…" maxlength="80" autocomplete="off"><button type="submit" aria-label="Cari"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></form></div></div></header>
 <main id="isi">${p.body}</main>
 <footer class="foot"><div class="wrap"><div class="foot-grid">
-<div class="fg fg-cod"><p class="fg-cap">${esc(s.tagline || 'Portal pengetahuan & berita otomotif')}</p></div>
+<div class="fg fg-cod"><p class="fg-cap">${esc(s.tagline || 'Portal pengetahuan & berita otomotif')}</p><p class="fg-mail">Email: <a href="mailto:${PUBLIC_EMAIL}">${PUBLIC_EMAIL}</a></p></div>
 <nav class="fg" aria-label="Kategori"><h2 class="fh">Kategori</h2><ul>${c.cats.map(x => `<li><a href="/${esc(x.slug)}/">${esc(x.name)}</a></li>`).join('')}</ul></nav>
 <nav class="fg" aria-label="Redaksi"><h2 class="fh">Redaksi</h2><ul><li><a href="/tentang/">Tentang</a></li><li><a href="/kontak/">Kontak</a></li><li><a href="/pedoman-redaksi/">Pedoman Redaksi</a></li></ul></nav>
 <nav class="fg" aria-label="Sumber"><h2 class="fh">Sumber</h2><ul><li><a href="/cari/">Cari Artikel</a></li><li><a href="/feed.xml">RSS</a></li><li><a href="/sitemap.xml">Peta Situs</a></li></ul></nav>

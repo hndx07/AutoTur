@@ -1,15 +1,15 @@
 // Halaman informasi (SSR, statis): Tentang, Kontak, Kebijakan Privasi, Pedoman Redaksi, Sanggahan.
 // Isi adalah draf standar redaksi dari rencana Ototechpedia — TINJAU ulang (terutama aspek hukum) sebelum rilis publik.
-import { esc } from '../shared/text';
+import { esc, PUBLIC_EMAIL } from '../shared/text';
 import { adsOn, type Ctx, type Page } from './render';
 
 export const INFO_PATHS = ['/tentang/', '/kontak/', '/kebijakan-privasi/', '/pedoman-redaksi/', '/sanggahan/'];
 
 export function infoPage(path: string, c: Ctx): Page | null {
-  const s = c.settings, name = esc(s.site_name || 'Ototechpedia'), mail = s.contact_email;
+  const s = c.settings, name = esc(s.site_name || 'Ototechpedia'), mail = PUBLIC_EMAIL;
   const wrap = (h1: string, inner: string) => `<div class="wrap-n sect"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/">Beranda</a></li><li><span aria-current="page">${h1}</span></li></ol></nav><h1 class="h-page">${h1}</h1><div class="prose">${inner}</div></div>`;
   const base = { path, ogType: 'website' as const };
-  const org = { '@context': 'https://schema.org', '@type': 'Organization', name: s.site_name || 'Ototechpedia', url: c.origin + '/' };
+  const org = { '@context': 'https://schema.org', '@type': 'Organization', name: s.site_name || 'Ototechpedia', url: c.origin + '/', email: PUBLIC_EMAIL };
   switch (path) {
     case '/tentang/': return { ...base, title: `Tentang ${s.site_name || 'Ototechpedia'}`, desc: `Mengenal ${s.site_name || 'Ototechpedia'}: portal pengetahuan dan media otomotif berbahasa Indonesia.`,
       ld: [{ '@context': 'https://schema.org', '@type': 'AboutPage', name: `Tentang ${s.site_name || 'Ototechpedia'}`, url: c.origin + path, about: org }],

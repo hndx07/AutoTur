@@ -155,6 +155,7 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .foot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 24px;padding-block:56px 48px}
 .fg-cod{grid-column:1/-1}
 @media(min-width:900px){.foot-grid{grid-template-columns:1.7fr repeat(4,minmax(0,1fr));gap:40px 32px}.fg-cod{grid-column:auto}}
+.fg-mail{margin-top:14px;font-size:14px;color:#55534B}.fg-mail a{color:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}.fg-mail a:hover,.fg-mail a:focus-visible{color:var(--accent-d)}
 .fh{font:700 1.3rem/1.2 var(--display);color:#7A8CA3;margin-bottom:26px}
 .foot ul{list-style:none;padding:0;display:grid;gap:15px}.foot ul a{text-decoration:none;font-weight:600;color:var(--ink);overflow-wrap:anywhere}.foot ul a:hover{color:var(--accent-t);text-decoration:underline;text-underline-offset:3px}
 .fg-cap{font:700 1.15rem/1.4 var(--display);color:#3F4A5C;max-width:30ch}
