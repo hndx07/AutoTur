@@ -31,7 +31,7 @@
   "keep_vars": true,
   // Hanya flag TIDAK rahasia. Secret (BETTER_AUTH_SECRET, SETUP_TOKEN, ANALYTICS_SALT, CF_API_TOKEN) lewat `wrangler secret put`.
   "vars": {
-    "SITE_URL": "https://autotur.ototechpedia.workers.dev",
+    "SITE_URL": "https://autotechpedia.com",
     "CSP_REPORT_ONLY": "0"
   }
 }

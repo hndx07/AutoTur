@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, errMsg } from './api';
 import { Status, useLoad } from './ui';
 
-const FIELDS: [string, string, string?][] = [['site_name', 'Nama situs'], ['tagline', 'Slogan'], ['description', 'Deskripsi situs (meta description beranda)', 'area'], ['editor_name', 'Nama penulis bawaan'],
+const FIELDS: [string, string, string?][] = [['site_name', 'Nama situs'], ['tagline', 'Slogan'], ['description', 'Deskripsi situs (meta description beranda)', 'area'], ['editor_name', 'Nama penulis bawaan'], ['contact_email', 'Email kontak redaksi'],
   ['social_instagram', 'Instagram (URL https://)'], ['social_facebook', 'Facebook (URL https://)'], ['social_youtube', 'YouTube (URL https://)'], ['social_tiktok', 'TikTok (URL https://)'], ['social_x', 'X (URL https://)'],
   ['ads_enabled', 'Tampilkan iklan Google AdSense', 'bool'], ['ads_client', 'ID penerbit AdSense (ca-pub-…)'], ['ads_slot_home', 'ID unit iklan: beranda & kategori (angka)'], ['ads_slot_article', 'ID unit iklan: artikel (angka)']];
 export default function Settings() {

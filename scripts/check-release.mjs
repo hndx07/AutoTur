@@ -10,6 +10,7 @@ const wr = readFileSync('wrangler.jsonc', 'utf8');
 if (!/"d1_databases"/.test(wr)) fails.push('wrangler.jsonc: binding D1 tidak ada');
 if (/GANTI_DENGAN_DATABASE_ID/.test(wr)) fails.push('wrangler.jsonc: database_id D1 masih placeholder (jalankan `wrangler d1 create ototechpedia`)');
 if (!/"MEDIA"/.test(wr)) fails.push('wrangler.jsonc: binding R2 MEDIA tidak ada');
+if (/"SITE_URL"\s*:\s*"https?:\/\/[^"]*workers\.dev/i.test(wr)) fails.push('wrangler.jsonc: SITE_URL tidak boleh host *.workers.dev (harus domain utama autotechpedia.com)');
 if (/SUPABASE|SERVICE_ROLE/i.test(wr)) fails.push('wrangler.jsonc: variabel Supabase masih ada');
 
 // Tidak boleh ada tautan login/admin di halaman publik.

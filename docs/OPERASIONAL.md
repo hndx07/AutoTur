@@ -8,7 +8,7 @@ npm run db:migrate:remote && npm run db:seed:remote
 npx wrangler secret put ANALYTICS_SALT
 npm run deploy
 ```
-Buat Access application dan isi `ADMIN_EMAILS`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` sesuai `docs/CLOUDFLARE-ACCESS.md`. Setelah itu: isi **Pengaturan** (sosial; email publik tetap `info@autotechpedia.com`, diatur di `shared/text.ts`), unggah media, tulis artikel, kirim `https://autotur.ototechpedia.workers.dev/sitemap.xml` ke Google Search Console.
+Buat Access application dan isi `ADMIN_EMAILS`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` sesuai `docs/CLOUDFLARE-ACCESS.md`. Setelah itu: isi **Pengaturan** (email kontak, sosial), unggah media, tulis artikel, kirim `https://autotechpedia.com/sitemap.xml` ke Google Search Console.
 
 ## 2. Model keamanan admin
 - Login dikelola **Cloudflare Access** (path `/ruang-editor*`, `/api/admin*`, `/pratinjau*`), termasuk MFA, masa sesi, dan pencabutan sesi. Tidak ada password atau signup di aplikasi; `/api/auth/*` dan `/api/setup/admin` menjawab 410.

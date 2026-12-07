@@ -32,6 +32,7 @@ export function allowedOrigins(env: Env, req: Request): Set<string> {
   try { s.add(new URL(env.SITE_URL).origin); } catch { /* SITE_URL belum valid */ }
   for (const o of (env.EXTRA_ORIGINS || '').split(',').map(x => x.trim()).filter(Boolean)) s.add(o);
   const u = new URL(req.url);
+  s.add(u.origin); // host yang sedang diakses = same-origin menurut definisi; Origin situs lain tetap ditolak
   if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') s.add(u.origin);
   return s;
 }

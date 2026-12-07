@@ -12,10 +12,12 @@ import { bumpContent } from './util';
 export type { Env };
 const ADMIN_BASE = '/ruang-editor';
 
-const SECURITY_TXT = (origin: string) => `Contact: mailto:info@autotechpedia.com\nContact: ${origin}/kontak/\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: id, en\nCanonical: ${origin}/.well-known/security.txt\n`;
+const SECURITY_TXT = (origin: string) => `Contact: ${origin}/kontak/\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: id, en\nCanonical: ${origin}/.well-known/security.txt\n`;
+// Origin publik SELALU dari SITE_URL (autotechpedia.com), tidak pernah mengikuti host *.workers.dev.
 const publicOrigin = (req: Request, env: Env) => {
-  const requestOrigin = new URL(req.url).origin;
-  return requestOrigin.endsWith('.workers.dev') ? requestOrigin : new URL(env.SITE_URL).origin;
+  const u = new URL(req.url);
+  if (u.hostname === 'localhost' || u.hostname === '127.0.0.1') return u.origin;
+  try { return new URL(env.SITE_URL).origin; } catch { return u.origin; }
 };
 
 async function adminShell(req: Request, env: Env): Promise<Response> {

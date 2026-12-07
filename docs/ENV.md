@@ -9,7 +9,7 @@
 | `RATE_LIMITER_*` | Admin, upload, collect analytics, pencarian. |
 
 ## Variabel (tidak rahasia)
-`SITE_URL` (wajib, `https://autotur.ototechpedia.workers.dev`; lokal `.dev.vars`: `http://localhost:8787`), `CSP_REPORT_ONLY` (`1` untuk uji CSP), `EXTRA_ORIGINS` (opsional, koma), `CF_BEACON_TOKEN` (opsional, token Cloudflare Web Analytics 32 hex).
+`SITE_URL` (wajib, domain utama; **jangan** diisi host `*.workers.dev`. Nilainya ada di `wrangler.jsonc` sehingga deploy tidak mengubahnya, `https://autotechpedia.com`; lokal `.dev.vars`: `http://localhost:8787`), `CSP_REPORT_ONLY` (`1` untuk uji CSP), `EXTRA_ORIGINS` (opsional, koma), `CF_BEACON_TOKEN` (opsional, token Cloudflare Web Analytics 32 hex).
 
 ## Login admin (Cloudflare Access) — lihat `docs/CLOUDFLARE-ACCESS.md`
 Diisi di dashboard Worker (Variables and Secrets), bukan di `wrangler.jsonc`:

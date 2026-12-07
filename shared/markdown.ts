@@ -1,5 +1,6 @@
 // Markdown aman untuk artikel. Seluruh teks di-escape dulu, baru diberi tag; tautan & gambar dibatasi.
-// Mendukung: H2/H3 (H1 diblokir — judul artikel adalah H1), paragraf, daftar bullet/bernomor, kutipan, tabel, kode, gambar+caption, garis.
+// Mendukung: H2/H3 (H1 diblokir — judul artikel adalah H1), paragraf, daftar bullet/bernomor (longgar = item dipisah baris kosong,
+// lanjutan beris menjorok, satu tingkat sublist, angka awal dihormati), kutipan, tabel, kode, gambar+caption, garis.
 import { esc, slugify } from './text';
 
 const safeHref = (u: string) => {
@@ -26,9 +27,16 @@ export interface Heading { level: 2 | 3; text: string; id: string }
 
 export function renderMarkdown(src: string, opts: { imgAlt?: (key: string) => string | undefined } = {}): { html: string; headings: Heading[] } {
   const out: string[] = [], headings: Heading[] = [], used = new Set<string>();
-  let para: string[] = [], list: string[] = [], listTag: 'ul' | 'ol' = 'ul', quote: string[] = [], code: string[] | null = null, table: string[] = [];
+  interface Item { t: string; sub: string[]; subTag: 'ul' | 'ol' }
+  let para: string[] = [], list: Item[] = [], listTag: 'ul' | 'ol' = 'ul', listStart = 1, quote: string[] = [], code: string[] | null = null, table: string[] = [];
   const fp = () => { if (para.length) out.push(`<p>${inline(para.join(' '))}</p>`); para = []; };
-  const fl = () => { if (list.length) out.push(`<${listTag}>${list.map(i => `<li>${inline(i)}</li>`).join('')}</${listTag}>`); list = []; };
+  const fl = () => {
+    if (list.length) {
+      const items = list.map(i => `<li>${inline(i.t)}${i.sub.length ? `<${i.subTag}>${i.sub.map(x => `<li>${inline(x)}</li>`).join('')}</${i.subTag}>` : ''}</li>`).join('');
+      out.push(`<${listTag}${listTag === 'ol' && listStart !== 1 ? ` start="${listStart}"` : ''}>${items}</${listTag}>`);
+    }
+    list = []; listStart = 1;
+  };
   const fq = () => { if (quote.length) out.push(`<blockquote><p>${inline(quote.join(' '))}</p></blockquote>`); quote = []; };
   const ft = () => {
     if (table.length >= 2 && /^\|?\s*:?-{2,}/.test(table[1])) {
@@ -40,13 +48,17 @@ export function renderMarkdown(src: string, opts: { imgAlt?: (key: string) => st
   };
   const flush = () => { fp(); fl(); fq(); ft(); };
 
-  for (const line of esc(src).split('\n')) {
+  const lines = esc(src).replace(/\r\n?/g, '\n').split('\n');
+  // Penanda daftar: indentasi, jenis, isi. Indentasi ≥ 2 spasi (atau tab) = sublist dari item terakhir.
+  const LI = /^([ \t]*)([-*]|\d+[.)])[ \t]+(.+)/;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (line.startsWith('```')) { if (code) { out.push(`<pre><code>${code.join('\n')}</code></pre>`); code = null; } else { flush(); code = []; } continue; }
     if (code) { code.push(line); continue; }
     if (/^\s*\|.*\|\s*$/.test(line)) { fp(); fl(); fq(); table.push(line.trim()); continue; } else if (table.length) ft();
 
     const h = /^(#{1,3})\s+(.+?)\s*#*$/.exec(line);
-    const ul = /^[-*]\s+(.+)/.exec(line), ol = /^\d+[.)]\s+(.+)/.exec(line), q = /^&gt;\s?(.*)/.exec(line);
+    const li = LI.exec(line), q = /^&gt;\s?(.*)/.exec(line);
     const img = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;([^&]*)&quot;)?\)\s*$/.exec(line);
     if (h) {
       flush();
@@ -66,10 +78,29 @@ export function renderMarkdown(src: string, opts: { imgAlt?: (key: string) => st
         out.push(`<figure>${pic}${cap ? `<figcaption>${inline(cap)}</figcaption>` : ''}</figure>`);
       }
     } else if (/^(-{3,}|\*{3,})$/.test(line.trim())) { flush(); out.push('<hr>'); }
-    else if (ul || ol) {
-      fp(); fq(); const tag = ul ? 'ul' : 'ol'; if (list.length && listTag !== tag) fl(); listTag = tag; list.push((ul || ol)![1]);
+    else if (li) {
+      fp(); fq();
+      const nested = li[1].replace(/\t/g, '    ').length >= 2 && list.length > 0, isUl = /^[-*]$/.test(li[2]);
+      if (nested) { const last = list[list.length - 1]; last.subTag = isUl ? 'ul' : 'ol'; last.sub.push(li[3].trim()); }
+      else {
+        const tag = isUl ? 'ul' : 'ol';
+        if (list.length && listTag !== tag) fl();
+        if (!list.length) { listTag = tag; listStart = isUl ? 1 : parseInt(li[2], 10) || 1; }
+        list.push({ t: li[3].trim(), sub: [], subTag: 'ul' });
+      }
     } else if (q) { fp(); fl(); quote.push(q[1]); }
-    else if (!line.trim()) flush();
+    else if (!line.trim()) {
+      // Baris kosong DI ANTARA item daftar bukan akhir daftar (daftar "longgar"): lanjutkan bila baris bermakna berikutnya masih item/lanjutan.
+      let j = i + 1; while (j < lines.length && !lines[j].trim()) j++;
+      const nx = lines[j];
+      if (list.length && nx !== undefined && (LI.test(nx) || /^[ \t]{2,}\S/.test(nx)) && !nx.startsWith('```')) continue;
+      flush();
+    }
+    else if (list.length && /^[ \t]+\S/.test(line)) {
+      // Lanjutan paragraf item (baris menjorok): gabungkan ke item/sublist terakhir.
+      const last = list[list.length - 1];
+      if (last.sub.length) last.sub[last.sub.length - 1] += ' ' + line.trim(); else last.t += ' ' + line.trim();
+    }
     else { fl(); fq(); para.push(line.trim()); }
   }
   if (code) out.push(`<pre><code>${code.join('\n')}</code></pre>`);

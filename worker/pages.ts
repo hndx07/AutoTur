@@ -162,12 +162,8 @@ export function notFound(c: Ctx): Response {
 }
 async function ctxOf(env: Env, req: Request, settings?: Settings): Promise<Ctx> {
   const requestOrigin = new URL(req.url).origin;
-  const origin = (() => {
-    try {
-      const configured = new URL(env.SITE_URL).origin;
-      return requestOrigin.endsWith('.workers.dev') ? requestOrigin : configured;
-    } catch { return requestOrigin; }
-  })();
+  // Canonical/sitemap/JSON-LD selalu memakai SITE_URL (autotechpedia.com), bukan host workers.dev.
+  const origin = (() => { try { return new URL(env.SITE_URL).origin; } catch { return requestOrigin; } })();
   const u = new URL(req.url), local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
   const [s, cats] = await Promise.all([settings ? Promise.resolve(settings) : loadSettings(env), loadCategories(env)]);
   return { env, origin: local ? u.origin : origin, settings: s, cats };

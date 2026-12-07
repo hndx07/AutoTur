@@ -146,7 +146,7 @@ export default function Editor({ id: initialId, onClose }: { id: string | null; 
       <div className="ed">
         <div className="ed-main">
           <label>Judul<input className="ttl" value={f.title} maxLength={160} onChange={e => { set('title', e.target.value); if (!slugTouched) setF(p => ({ ...p, slug: slugify(e.target.value) })); }} placeholder="Judul artikel" /></label>
-          <label>Slug<input value={f.slug} maxLength={100} onChange={e => { setSlugTouched(true); set('slug', slugify(e.target.value)); }} /><small className="dim">URL: autotur.ototechpedia.workers.dev/{cat?.slug || 'kategori'}/{f.slug || 'slug'}/{isLive && ' — mengubah slug pada artikel tayang membuat redirect 301 otomatis.'}</small></label>
+          <label>Slug<input value={f.slug} maxLength={100} onChange={e => { setSlugTouched(true); set('slug', slugify(e.target.value)); }} /><small className="dim">URL: autotechpedia.com/{cat?.slug || 'kategori'}/{f.slug || 'slug'}/{isLive && ' — mengubah slug pada artikel tayang membuat redirect 301 otomatis.'}</small></label>
           <label>Ringkasan (excerpt)<textarea rows={2} maxLength={400} value={f.excerpt} onChange={e => set('excerpt', e.target.value)} /><small className="dim">{f.excerpt.length}/400 · tampil di kartu dan pembuka artikel</small></label>
           <div className="tabs2" role="tablist"><button role="tab" aria-selected={view === 'tulis'} className={view === 'tulis' ? 'on' : ''} onClick={() => setView('tulis')}>Tulis</button><button role="tab" aria-selected={view === 'pratinjau'} className={view === 'pratinjau' ? 'on' : ''} onClick={() => setView('pratinjau')}>Pratinjau isi</button></div>
           {view === 'tulis' ? <>
@@ -192,7 +192,7 @@ export default function Editor({ id: initialId, onClose }: { id: string | null; 
             <label>Judul SEO<input value={f.seo_title} maxLength={70} onChange={e => set('seo_title', e.target.value)} placeholder={f.title} /><small className={f.seo_title.length > 60 ? 'warn-t' : 'dim'}>{f.seo_title.length}/70 · ideal ≤ 60</small></label>
             <label>Meta description<textarea rows={3} maxLength={170} value={f.seo_description} onChange={e => set('seo_description', e.target.value)} placeholder={f.excerpt} /><small className={f.seo_description.length > 160 ? 'warn-t' : 'dim'}>{f.seo_description.length}/170 · ideal 120–160</small></label>
             <label>Canonical URL (opsional)<input value={f.canonical_url} onChange={e => set('canonical_url', e.target.value)} placeholder="https://…" /></label>
-            <div className="snip" aria-label="Pratinjau hasil pencarian"><small>autotur.ototechpedia.workers.dev › {cat?.slug || 'kategori'} › {f.slug || 'slug'}</small><b>{seoTitle || 'Judul artikel'} | Ototechpedia</b><span>{seoDesc.slice(0, 160) || 'Deskripsi akan diambil dari awal isi artikel bila kosong.'}</span></div></section>
+            <div className="snip" aria-label="Pratinjau hasil pencarian"><small>autotechpedia.com › {cat?.slug || 'kategori'} › {f.slug || 'slug'}</small><b>{seoTitle || 'Judul artikel'} | Ototechpedia</b><span>{seoDesc.slice(0, 160) || 'Deskripsi akan diambil dari awal isi artikel bila kosong.'}</span></div></section>
         </aside>
       </div>
       {picker && <MediaPicker onClose={() => setPicker(null)} onPick={m => { if (picker === 'content') insertImage(m); else if (picker === 'cover') set('cover', m); else set('og', m); setPicker(null); }} />}
