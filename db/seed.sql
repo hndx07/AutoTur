@@ -16,7 +16,7 @@ INSERT OR IGNORE INTO site_settings (key, value, updated_at) VALUES
  ('tagline','Lebih Paham Kendaraan. Lebih Cerdas Berkendara.',strftime('%Y-%m-%dT%H:%M:%fZ','now')),
  ('description','Portal pengetahuan dan media otomotif berbahasa Indonesia: tutorial, perawatan, berita, teknologi, review, dan panduan kendaraan.',strftime('%Y-%m-%dT%H:%M:%fZ','now')),
  ('editor_name','Redaksi Ototechpedia',strftime('%Y-%m-%dT%H:%M:%fZ','now')),
- ('contact_email','',strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+ ('contact_email','info@autotechpedia.com',strftime('%Y-%m-%dT%H:%M:%fZ','now')),
  ('social_instagram','',strftime('%Y-%m-%dT%H:%M:%fZ','now')),
  ('social_facebook','',strftime('%Y-%m-%dT%H:%M:%fZ','now')),
  ('social_youtube','',strftime('%Y-%m-%dT%H:%M:%fZ','now')),

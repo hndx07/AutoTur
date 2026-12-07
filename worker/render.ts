@@ -1,7 +1,7 @@
 // Kerangka HTML halaman publik (SSR): head SEO lengkap, header, footer. Tanpa tautan login admin.
 import type { Env } from './env';
 import type { Category, Settings } from '../shared/types';
-import { esc, fmtDateShort, timeAgo } from '../shared/text';
+import { CONTACT_EMAIL, esc, fmtDateShort, timeAgo } from '../shared/text';
 import type { Card } from './queries';
 
 export interface Page {
@@ -26,7 +26,7 @@ export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
 /** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261206d';
+export const ASSET_V = '20261207a';
 /** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
 export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
 /** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
@@ -193,7 +193,8 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <form class="srch" role="search" action="/cari/" method="get"><label class="sr" for="q">Cari artikel</label><input id="q" name="q" type="search" placeholder="Cari artikel…" maxlength="80" autocomplete="off"><button type="submit" aria-label="Cari"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></form></div></div></header>
 <main id="isi">${p.body}</main>
 <footer class="foot"><div class="wrap"><div class="foot-grid">
-<div class="fg fg-cod"><p class="fg-cap">${esc(s.tagline || 'Portal pengetahuan & berita otomotif')}</p></div>
+<div class="fg fg-cod"><p class="fg-cap">${esc(s.tagline || 'Portal pengetahuan & berita otomotif')}</p>
+<div class="foot-mail"><h2 class="fm-h">Email Redaksi</h2><a class="fm-link" href="mailto:${CONTACT_EMAIL}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6.5L20.5 7"/></svg><span>${CONTACT_EMAIL}</span></a><p class="fm-note">Saran topik, koreksi artikel, dan kerja sama. <a href="/kontak/">Halaman Kontak</a></p></div></div>
 <nav class="fg" aria-label="Kategori"><h2 class="fh">Kategori</h2><ul>${c.cats.map(x => `<li><a href="/${esc(x.slug)}/">${esc(x.name)}</a></li>`).join('')}</ul></nav>
 <nav class="fg" aria-label="Redaksi"><h2 class="fh">Redaksi</h2><ul><li><a href="/tentang/">Tentang</a></li><li><a href="/kontak/">Kontak</a></li><li><a href="/pedoman-redaksi/">Pedoman Redaksi</a></li></ul></nav>
 <nav class="fg" aria-label="Sumber"><h2 class="fh">Sumber</h2><ul><li><a href="/cari/">Cari Artikel</a></li><li><a href="/feed.xml">RSS</a></li><li><a href="/sitemap.xml">Peta Situs</a></li></ul></nav>

@@ -2,6 +2,7 @@
 import type { Env } from './env';
 import { secure } from './security';
 import { json } from './util';
+import { CONTACT_EMAIL } from '../shared/text';
 import { authRoute, requireAdmin } from './auth';
 import { admin } from './admin';
 import { collect, analyticsCleanup } from './analytics';
@@ -12,7 +13,7 @@ import { bumpContent } from './util';
 export type { Env };
 const ADMIN_BASE = '/ruang-editor';
 
-const SECURITY_TXT = (origin: string) => `Contact: ${origin}/kontak/\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: id, en\nCanonical: ${origin}/.well-known/security.txt\n`;
+const SECURITY_TXT = (origin: string) => `Contact: mailto:${CONTACT_EMAIL}\nContact: ${origin}/kontak/\nExpires: 2027-12-01T00:00:00.000Z\nPreferred-Languages: id, en\nCanonical: ${origin}/.well-known/security.txt\n`;
 // Origin publik SELALU dari SITE_URL (autotechpedia.com), tidak pernah mengikuti host *.workers.dev.
 const publicOrigin = (req: Request, env: Env) => {
   const u = new URL(req.url);

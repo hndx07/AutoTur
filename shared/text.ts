@@ -1,4 +1,6 @@
 // Utilitas teks yang dipakai Worker (SSR) dan panel admin (pratinjau) agar hasilnya identik.
+// Email kontak redaksi: satu sumber untuk semua halaman publik (footer, Kontak, Privasi, JSON-LD, security.txt).
+export const CONTACT_EMAIL = 'info@autotechpedia.com';
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const RESERVED_SLUGS = new Set(['ruang-editor', 'api', 'media', 'cari', 'tag', 'feed', 'pratinjau', 'tentang', 'kontak', 'kebijakan-privasi', 'pedoman-redaksi', 'sanggahan', 'assets', 'sitemap', 'robots', 'beacon', 'admin', 'login']);
 

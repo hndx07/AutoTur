@@ -1,7 +1,7 @@
 // Router halaman publik (SSR): beranda, kategori, artikel, tag, pencarian, halaman informasi, sitemap, feed, robots, redirect, 404.
 import type { Env } from './env';
 import type { Category, Settings } from '../shared/types';
-import { esc, fmtDate, fmtDateShort, excerptOf, SLUG_RE } from '../shared/text';
+import { CONTACT_EMAIL, esc, fmtDate, fmtDateShort, excerptOf, SLUG_RE } from '../shared/text';
 import { renderMarkdown } from '../shared/markdown';
 import { popularAll, articleById, articleLive, countLive, featuredList, listLive, loadCategories, loadSettings, redirectFor, related, search, tagBySlug, type Card, type Full } from './queries';
 import { HISTORY_SLUG, loadHistory, popularHistory } from './history';
@@ -22,7 +22,8 @@ const PRICE_NOTE = 'Harga dapat berubah sewaktu-waktu dan berbeda antarwilayah. 
 
 const orgLd = (c: Ctx) => {
   const sameAs = socialLinks(c.settings).map(x => x.url);
-  return { '@type': 'Organization', '@id': `${c.origin}/#organization`, name: c.settings.site_name || 'Ototechpedia', url: c.origin + '/',
+  return { '@type': 'Organization', '@id': `${c.origin}/#organization`, name: c.settings.site_name || 'Ototechpedia', url: c.origin + '/', email: CONTACT_EMAIL,
+    contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', email: CONTACT_EMAIL, availableLanguage: ['id'] },
     logo: { '@type': 'ImageObject', url: `${c.origin}/logo-512.png`, width: 512, height: 512 }, ...(sameAs.length ? { sameAs } : {}) };
 };
 const crumbs = (c: Ctx, items: [string, string][]) => ({ '@type': 'BreadcrumbList', itemListElement: items.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: c.origin + path })) });
