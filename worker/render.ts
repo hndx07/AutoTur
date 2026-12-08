@@ -174,7 +174,11 @@ export function layout(c: Ctx, p: Page): Response {
   const nav = primary.map(x => `<a href="/${esc(x.slug)}/"${p.active === x.slug ? ' aria-current="page"' : ''}>${esc(x.name)}</a>`).join('')
     + (more.length ? `<details class="more"><summary>Lainnya</summary><div>${more.map(x => `<a href="/${esc(x.slug)}/">${esc(x.name)}</a>`).join('')}</div></details>` : '');
   const fsoc = FOOT_SOCIAL.filter(k => /^https:\/\//.test(s[k] || '')).map(k => `<li><a href="${esc(s[k])}" rel="noopener nofollow me" target="_blank" aria-label="${esc(SOCIAL.find(x => x[0] === k)![1])}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${SOC_ICON[k]}</svg></a></li>`).join('');
-  const hasAds = adsOn(s) && !p.noindex && !(p.status && p.status >= 400) && p.body.includes('class="adsbygoogle"');
+  const live = adsOn(s) && !p.noindex && !(p.status && p.status >= 400);
+  const hasSlots = live && p.body.includes('class="adsbygoogle"');
+  // Halaman Kebijakan Privasi memuat CMP (tanpa skrip iklan) supaya pengunjung dapat membuka/menarik persetujuan dari halaman yang menjelaskannya.
+  const hasAds = hasSlots || (live && p.path === '/kebijakan-privasi/');
+  const fcId = adsOn(s) ? s.ads_client.replace('ca-', '') : '';
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(p.title)}</title><meta name="description" content="${esc(p.desc)}"><link rel="canonical" href="${esc(canonical)}">${p.prev ? `<link rel="prev" href="${esc(origin + p.prev)}">` : ''}${p.next ? `<link rel="next" href="${esc(origin + p.next)}">` : ''}
 <meta name="robots" content="${robots}"><meta name="theme-color" content="#FF8A00">
@@ -186,7 +190,7 @@ ${p.ogType === 'article' ? `${p.published ? `<meta property="article:published_t
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/ototechpedia.css?v=${ASSET_V}">${hasAds ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(s.ads_client)}" crossorigin="anonymous"></script><script async src="https://fundingchoicesmessages.google.com/i/${esc(s.ads_client.replace('ca-', ''))}?ps=${esc(s.ads_client.replace('ca-', ''))}"></script>` : ''}${(p.ld || []).map(ld).join('')}</head><body>
+<link rel="stylesheet" href="/ototechpedia.css?v=${ASSET_V}">${adsOn(s) ? `<meta name="google-adsense-account" content="${esc(s.ads_client)}">` : ''}${hasAds ? `<script async src="https://fundingchoicesmessages.google.com/i/${esc(fcId)}?ps=${esc(fcId)}"></script>` : ''}${hasSlots ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${esc(s.ads_client)}" crossorigin="anonymous"></script>` : ''}${(p.ld || []).map(ld).join('')}</head><body>
 <a class="skip" href="#isi">Langsung ke konten</a>
 <header class="top"><div class="wrap bar">${logoHtml(name)}
 <input type="checkbox" id="mn" class="mn-t" aria-label="Buka menu"><label for="mn" class="mn-b" aria-hidden="true"><i></i></label>

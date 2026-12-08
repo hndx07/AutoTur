@@ -129,7 +129,8 @@ function articlePage(c: Ctx, a: Full, rel: Card[], preview = false, alts: Map<st
   const { html, headings } = renderMarkdown(a.content, { imgAlt: k => alts.get(k)?.alt, imgSize: k => { const m = alts.get(k); return m?.w && m?.h ? { w: m.w, h: m.h } : undefined; } });
   const h2 = headings.filter(h => h.level === 2);
   const desc = a.seo_description || a.excerpt || excerptOf(a.content, 155);
-  const author = a.author_name || c.settings.editor_name || name;
+  const authorName = a.author_name || c.settings.editor_name || '';
+  const author = authorName || name;
   const modified = a.updated_at && a.published_at && +new Date(a.updated_at) - +new Date(a.published_at) > 864e5 ? a.updated_at : null;
   const srcs = a.sources.split('\n').map(x => x.trim()).filter(Boolean);
   const imgUrl = (a.og_key || a.cover_key) ? `${c.origin}/media/${a.og_key || a.cover_key}` : `${c.origin}/og-default.png`;
@@ -142,12 +143,13 @@ ${a.cover_key ? `<figure class="art-cover wrap-w">${img(a.cover_key, a.cover_alt
 <div class="prose">${injectAd(html, preview ? '' : adSlot(c.settings, 'ads_slot_article'))}</div>
 ${a.category_slug === 'tutorial' ? `<aside class="note warn"><b>Catatan keselamatan.</b> ${esc(SAFETY)}</aside>` : ''}${a.category_slug === 'harga' ? `<aside class="note"><b>Catatan harga.</b> ${esc(PRICE_NOTE)}</aside>` : ''}
 ${srcs.length ? `<section class="srcs"><h2>Sumber &amp; referensi</h2><ul>${srcs.map(x => `<li>${linkify(x)}</li>`).join('')}</ul></section>` : ''}
+<aside class="note"><b>Menemukan kekeliruan?</b> Kirim koreksi ke <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> atau lewat halaman <a href="/kontak/">Kontak</a>. Kami memperbaiki kesalahan fakta dan menandainya dengan tanggal pembaruan; lihat <a href="/pedoman-redaksi/">Pedoman Redaksi</a>.</aside>
 ${preview ? '' : adSlot(c.settings, 'ads_slot_article')}
 ${a.tags.length ? `<p class="tags">${a.tags.map(t => `<a href="/tag/${esc(t.slug)}/" rel="tag">${esc(t.name)}</a>`).join('')}</p>` : ''}</div></article>
 ${rel.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Baca juga</h2><div class="grid g3">${rel.map(x => card(x)).join('')}</div></div></section>` : ''}`;
   const ldArticle = { '@context': 'https://schema.org', '@type': isNews ? 'NewsArticle' : 'Article', headline: a.title.slice(0, 110), description: desc, image: [imgUrl], inLanguage: 'id-ID',
     ...(a.published_at ? { datePublished: a.published_at } : {}), dateModified: a.updated_at, articleSection: a.category_name, mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-    author: { '@type': 'Person', name: author }, publisher: { '@id': `${c.origin}/#organization` }, ...(a.tags.length ? { keywords: a.tags.map(t => t.name).join(', ') } : {}) };
+    author: authorName ? { '@type': 'Person', name: authorName } : { '@id': `${c.origin}/#organization` }, publisher: { '@id': `${c.origin}/#organization` }, ...(a.tags.length ? { keywords: a.tags.map(t => t.name).join(', ') } : {}) };
   return { title: `${a.seo_title || a.title} | ${name}`, desc, path, canonical: a.canonical_url || url, ogType: 'article', ogImage: a.og_key || a.cover_key, published: a.published_at, modified: a.updated_at, section: a.category_name, active: a.category_slug,
     noindex: preview, body, ld: preview ? [] : [ldArticle, { '@context': 'https://schema.org', ...crumbs(c, [['Beranda', '/'], [a.category_name, `/${a.category_slug}/`], [a.title, path]]) }, { '@context': 'https://schema.org', ...orgLd(c) }] };
 }
