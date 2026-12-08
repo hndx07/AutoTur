@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "vite web",
     "dev:api": "wrangler dev",
-    "build": "vite build web",
+    "build": "node scripts/asset-version.mjs && vite build web",
     "typecheck": "tsc -p web && tsc -p worker",
-    "postinstall": "vite build web",
+    "postinstall": "npm run build",
     "db:migrate:local": "wrangler d1 migrations apply ototechpedia --local",
     "db:migrate:remote": "wrangler d1 migrations apply ototechpedia --remote",
     "db:seed:local": "wrangler d1 execute ototechpedia --local --file=db/seed.sql",

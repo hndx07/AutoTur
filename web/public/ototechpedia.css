@@ -261,6 +261,8 @@ main:has(>.hist:last-child)+.foot,main:has(.hist:last-child)+.foot{margin-top:0}
 .hs-v .hs-track{display:block;position:relative;isolation:isolate;overflow:hidden;height:100%;scroll-snap-type:none;-webkit-user-select:none;user-select:none}
 .hs-v .hs-slide{position:absolute;inset:0;height:auto;flex:none;visibility:hidden;will-change:clip-path}
 .hs-v .hs-slide:first-child{visibility:visible}
+/* Slide yang belum "dihangatkan" oleh /hero-slider.js: tanpa kotak tata letak, sehingga gambar lazy-nya tidak diminta sebelum dibutuhkan. */
+.hs-v .hs-slide.hs-cold{display:none}
 /* sedikit gelap pada slide yang sedang bergeser (kedalaman) */
 .hs-v .hs-slide::after{content:"";position:absolute;inset:0;z-index:3;background:var(--blue);opacity:var(--dim,0);pointer-events:none}
 /* media 20% lebih tinggi: bergeser berlawanan arah tirai (paralaks) */

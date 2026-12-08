@@ -12,6 +12,8 @@ import { feedXml, robotsTxt, sitemapArticles, sitemapCategories, sitemapIndex } 
 import { clientIp, overLimit } from './util';
 
 const PER = 12;
+/** Grid kartu: kartu pertama dimuat segera (kandidat LCP di atas lipatan); sisanya lazy. */
+const cards = (list: Card[]) => list.map((a, i) => card(a, { eager: i === 0 })).join('');
 const HOME_N = 7; // beranda: 1 artikel utama + 6 daftar ringkas; halaman arsip (?page=2) melanjutkan dari artikel ke-8
 const archiveOffset = (page: number) => HOME_N + (page - 2) * PER;
 const archivePages = (total: number) => 1 + Math.max(0, Math.ceil((total - HOME_N) / PER));
@@ -56,19 +58,25 @@ async function home(c: Ctx, url: URL): Promise<Page> {
   if (page > 1) {
     const [list, total] = await Promise.all([listLive(c.env, { limit: PER, offset: archiveOffset(page) }), countLive(c.env)]);
     return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || HOME_DESC, path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page < archivePages(total) ? `/?page=${page + 1}` : undefined,
-      body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total - HOME_N + PER, PER)}</div>` };
+      body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${cards(list)}</div>${pager('/', page, total - HOME_N + PER, PER)}</div>` };
   }
   const HERO_N = 5; // jumlah slide artikel di hero (di luar slide brand)
-  let slides = await featuredList(c.env, HERO_N);
-  if (slides.length < HERO_N) { // "unggulan" belum 5: lengkapi dengan artikel terbaru agar hero selalu terisi
+  const hasHist = c.cats.some(x => x.slug === HISTORY_SLUG);
+  // Semua query beranda berjalan paralel (sebelumnya 3 putaran berurutan ke D1).
+  const [featured, histList, histMeta, latest, popular, evergreen, total] = await Promise.all([
+    featuredList(c.env, HERO_N),
+    hasHist ? popularHistory(c.env, 10) : Promise.resolve([] as Card[]),
+    hasHist ? loadHistory(c.env, s) : Promise.resolve(null),
+    listLive(c.env, { limit: HOME_N }),
+    popularAll(c.env, 6).catch(e => { console.error('popular', e); return [] as Card[]; }),
+    listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }),
+    countLive(c.env),
+  ]);
+  let slides = featured;
+  if (slides.length < HERO_N) { // "unggulan" belum 5: lengkapi dengan artikel terbaru agar hero selalu terisi (hanya bila perlu)
     const more = await listLive(c.env, { limit: HERO_N - slides.length, exclude: slides.map(a => a.id) });
     slides = slides.concat(more);
   }
-  const hasHist = c.cats.some(x => x.slug === HISTORY_SLUG);
-  const [histList, histMeta] = hasHist ? await Promise.all([popularHistory(c.env, 10), loadHistory(c.env, s)]) : [[] as Card[], null];
-  const [latest, popular, evergreen, total] = await Promise.all([
-    listLive(c.env, { limit: HOME_N }), popularAll(c.env, 6).catch(e => { console.error('popular', e); return [] as Card[]; }), listLive(c.env, { limit: 3, categorySlugs: ['tutorial', 'panduan'] }), countLive(c.env),
-  ]);
   const nSl = slides.length + 1, tag = s.tagline || 'Berita, tutorial, dan panduan otomotif';
   const hero = `<section class="hs${slides.length ? ' hs-pre' : ' hs-solo'}" aria-roledescription="carousel" aria-label="Sorotan"><h1 class="sr">${esc(name)} — ${esc(tag)}</h1><div class="hs-track">${brandSlide(name, s.tagline || '', c.cats, nSl)}${slides.map((a, i) => heroSlide(a, i + 1, nSl)).join('')}</div></section>${slides.length ? `<script src="/hero-slider.js?v=${ASSET_V}" defer></script>` : ''}`;
   const body = `<div class="hs-pin">${hero}
@@ -92,7 +100,7 @@ async function category(c: Ctx, cat: Category, url: URL): Promise<Page> {
   const title = (cat.seo_title || `${cat.name} Otomotif`) + (page > 1 ? ` — halaman ${page}` : '') + ` | ${name}`;
   const desc = cat.seo_description || cat.description || c.settings.description || '';
   const body = `<div class="wrap sect">${crumbHtml([['Beranda', '/'], [cat.name]])}<header class="cat-head"><h1>${esc(cat.name)}</h1>${cat.description ? `<p class="lede">${esc(cat.description)}</p>` : ''}</header>
-${cat.slug === 'harga' ? `<p class="note">${esc(PRICE_NOTE)}</p>` : ''}${list.length ? `<div class="grid">${list.map(a => card(a)).join('')}</div>${list.length >= 6 ? adSlot(c.settings, 'ads_slot_home') : ''}${pager(base, page, total, PER)}` : '<p class="empty">Belum ada artikel di kategori ini.</p>'}</div>`;
+${cat.slug === 'harga' ? `<p class="note">${esc(PRICE_NOTE)}</p>` : ''}${list.length ? `<div class="grid">${cards(list)}</div>${list.length >= 6 ? adSlot(c.settings, 'ads_slot_home') : ''}${pager(base, page, total, PER)}` : '<p class="empty">Belum ada artikel di kategori ini.</p>'}</div>`;
   return { title, desc, path: base, canonical: c.origin + withPage(base, page), prev: page > 1 ? withPage(base, page - 1) : undefined, next: page * PER < total ? withPage(base, page + 1) : undefined, active: cat.slug, body,
     ogImage: list[0]?.cover_key || null, ld: [{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: cat.name, description: desc, url: c.origin + base, inLanguage: 'id-ID', isPartOf: { '@id': `${c.origin}/#website` } }, { '@context': 'https://schema.org', ...crumbs(c, [['Beranda', '/'], [cat.name, base]]) }] };
 }
@@ -106,18 +114,19 @@ function injectAd(html: string, ad: string): string {
   const second = html.indexOf('<h2', first + 3); if (second < 0) return html;
   return html.slice(0, second) + ad + html.slice(second);
 }
-/** Alt text dari Pustaka Media untuk gambar di isi artikel yang ditulis tanpa alt (![](/media/…)). */
-async function mediaAlts(env: Env, content: string): Promise<Map<string, string>> {
+/** Alt text + dimensi dari Pustaka Media untuk gambar di isi artikel (![](/media/…)). Dimensi → atribut width/height agar tidak ada layout shift saat gambar lazy dimuat. */
+type MediaInfo = { alt?: string; w?: number; h?: number };
+async function mediaAlts(env: Env, content: string): Promise<Map<string, MediaInfo>> {
   const keys = [...new Set([...content.matchAll(/\/media\/(uploads\/[0-9a-f-]{36}\.(?:png|jpg|webp|gif))/g)].map(m => m[1]))].slice(0, 50);
   if (!keys.length) return new Map();
   try {
-    const r = await env.DB.prepare(`SELECT object_key, alt_text FROM media WHERE object_key IN (${keys.map(() => '?').join(',')})`).bind(...keys).all<{ object_key: string; alt_text: string | null }>();
-    return new Map(r.results.filter(x => x.alt_text).map(x => [x.object_key, x.alt_text as string]));
+    const r = await env.DB.prepare(`SELECT object_key, alt_text, width, height FROM media WHERE object_key IN (${keys.map(() => '?').join(',')})`).bind(...keys).all<{ object_key: string; alt_text: string | null; width: number | null; height: number | null }>();
+    return new Map(r.results.map(x => [x.object_key, { alt: x.alt_text || undefined, w: x.width || undefined, h: x.height || undefined }]));
   } catch (e) { console.error('mediaAlts', e); return new Map(); }
 }
-function articlePage(c: Ctx, a: Full, rel: Card[], preview = false, alts: Map<string, string> = new Map()): Page {
+function articlePage(c: Ctx, a: Full, rel: Card[], preview = false, alts: Map<string, MediaInfo> = new Map()): Page {
   const name = c.settings.site_name || 'Ototechpedia', path = `/${a.category_slug}/${a.slug}/`, url = c.origin + path;
-  const { html, headings } = renderMarkdown(a.content, { imgAlt: k => alts.get(k) });
+  const { html, headings } = renderMarkdown(a.content, { imgAlt: k => alts.get(k)?.alt, imgSize: k => { const m = alts.get(k); return m?.w && m?.h ? { w: m.w, h: m.h } : undefined; } });
   const h2 = headings.filter(h => h.level === 2);
   const desc = a.seo_description || a.excerpt || excerptOf(a.content, 155);
   const author = a.author_name || c.settings.editor_name || name;
@@ -157,7 +166,7 @@ async function tagPage(c: Ctx, slug: string, url: URL): Promise<Page | null> {
   const page = pageNo(url), base = `/tag/${tag.slug}/`;
   const [list, total] = await Promise.all([listLive(c.env, { limit: PER, offset: (page - 1) * PER, tagId: tag.id }), countLive(c.env, { tagId: tag.id })]);
   return { title: `Artikel bertopik “${tag.name}” | ${c.settings.site_name || 'Ototechpedia'}`, desc: `Kumpulan artikel dengan tag ${tag.name}.`, path: base, canonical: c.origin + withPage(base, page), noindex: true,
-    body: `<div class="wrap sect">${crumbHtml([['Beranda', '/'], [`Tag: ${tag.name}`]])}<h1 class="h-sec">Tag: ${esc(tag.name)}</h1>${list.length ? `<div class="grid">${list.map(a => card(a)).join('')}</div>${pager(base, page, total, PER)}` : '<p class="empty">Belum ada artikel.</p>'}</div>` };
+    body: `<div class="wrap sect">${crumbHtml([['Beranda', '/'], [`Tag: ${tag.name}`]])}<h1 class="h-sec">Tag: ${esc(tag.name)}</h1>${list.length ? `<div class="grid">${cards(list)}</div>${pager(base, page, total, PER)}` : '<p class="empty">Belum ada artikel.</p>'}</div>` };
 }
 async function searchPage(c: Ctx, req: Request, url: URL): Promise<Page | Response> {
   const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
@@ -165,7 +174,7 @@ async function searchPage(c: Ctx, req: Request, url: URL): Promise<Page | Respon
   const list = q.length >= 2 ? await search(c.env, q) : [];
   return { title: `${q ? `Hasil pencarian “${q}”` : 'Cari artikel'} | ${c.settings.site_name || 'Ototechpedia'}`, desc: 'Cari artikel otomotif.', path: '/cari/', noindex: true,
     body: `<div class="wrap sect"><h1 class="h-sec">${q ? `Hasil untuk “${esc(q)}”` : 'Cari artikel'}</h1><form class="srch srch-lg" role="search" action="/cari/" method="get"><label class="sr" for="q2">Kata kunci</label><input id="q2" name="q" type="search" value="${esc(q)}" maxlength="80" placeholder="Misal: cara merawat CVT"><button type="submit">Cari</button></form>
-${q.length >= 2 ? (list.length ? `<p class="sub">${list.length} artikel ditemukan.</p><div class="grid">${list.map(a => card(a)).join('')}</div>` : '<p class="empty">Tidak ada artikel yang cocok. Coba kata kunci lain atau jelajahi kategori di menu atas.</p>') : q ? '<p class="empty">Masukkan minimal 2 karakter.</p>' : ''}</div>` };
+${q.length >= 2 ? (list.length ? `<p class="sub">${list.length} artikel ditemukan.</p><div class="grid">${cards(list)}</div>` : '<p class="empty">Tidak ada artikel yang cocok. Coba kata kunci lain atau jelajahi kategori di menu atas.</p>') : q ? '<p class="empty">Masukkan minimal 2 karakter.</p>' : ''}</div>` };
 }
 
 // ---------- 404 / konteks ----------
@@ -191,7 +200,9 @@ export async function pages(req: Request, env: Env, ctx: ExecutionContext, path:
 
   const settings = await loadSettings(env);
   const ver = settings.content_version || '1', cacheable = !/^\/(cari)\//.test(path);
-  const cache = caches.default, key = new Request(`https://cache.internal/v${ver}-${ASSET_V}${path}${path === '/' || /^\/[^/]+\/$/.test(path) ? url.search : ''}`);
+  const paged = path === '/' || /^\/[^/]+\/$/.test(path) || /^\/tag\/[^/]+\/$/.test(path), pg = paged ? pageNo(url) : 1;
+  // Kunci cache hanya memuat nomor halaman yang sah: parameter pelacakan (utm_*, fbclid, …) tidak lagi membuat entri cache baru & render ulang.
+  const cache = caches.default, key = new Request(`https://cache.internal/v${ver}-${ASSET_V}${path}${pg > 1 ? `?page=${pg}` : ''}`);
   if (cacheable) { const hit = await cache.match(key); if (hit) return hit; }
   const c = await ctxOf(env, req, settings);
   const res = await route(c, req, url, path);

@@ -25,8 +25,8 @@ function inline(t: string): string {
 
 export interface Heading { level: 2 | 3; text: string; id: string }
 
-/** imgAlt: alt text mentah (belum di-escape) dari Pustaka Media; di-escape di sini. */
-export function renderMarkdown(src: string, opts: { imgAlt?: (key: string) => string | undefined } = {}): { html: string; headings: Heading[] } {
+/** imgAlt: alt text mentah (belum di-escape) dari Pustaka Media; di-escape di sini. imgSize: dimensi asli gambar (angka) → atribut width/height agar tidak ada layout shift. */
+export function renderMarkdown(src: string, opts: { imgAlt?: (key: string) => string | undefined; imgSize?: (key: string) => { w: number; h: number } | undefined } = {}): { html: string; headings: Heading[] } {
   const out: string[] = [], headings: Heading[] = [], used = new Set<string>();
   interface Item { t: string; sub: string[]; subTag: 'ul' | 'ol' }
   let para: string[] = [], list: Item[] = [], listTag: 'ul' | 'ol' = 'ul', listStart = 1, quote: string[] = [], code: string[] | null = null, table: string[] = [];
@@ -73,9 +73,9 @@ export function renderMarkdown(src: string, opts: { imgAlt?: (key: string) => st
       const src2 = safeImg(img[2]);
       if (src2) {
         const key = src2.slice(7), fromLib = opts.imgAlt?.(key), alt = img[1] || (fromLib ? esc(fromLib) : '') || img[3] || '', cap = img[3] || '';
-        const w = [320, 640, 960, 1280];
-        const pic = /\.gif$/i.test(src2) ? `<img src="${src2}" alt="${alt}" loading="lazy">`
-          : `<img src="${src2}?w=960" srcset="${w.map(x => `${src2}?w=${x} ${x}w`).join(', ')}" sizes="(min-width:900px) 760px, 100vw" alt="${alt}" loading="lazy" decoding="async">`;
+        const w = [320, 640, 960, 1280], sz = opts.imgSize?.(key), dim = sz && sz.w > 0 && sz.h > 0 ? ` width="${Math.round(sz.w)}" height="${Math.round(sz.h)}"` : '';
+        const pic = /\.gif$/i.test(src2) ? `<img src="${src2}" alt="${alt}"${dim} loading="lazy" decoding="async">`
+          : `<img src="${src2}?w=960" srcset="${w.map(x => `${src2}?w=${x} ${x}w`).join(', ')}" sizes="(min-width:900px) 760px, 100vw" alt="${alt}"${dim} loading="lazy" decoding="async">`;
         out.push(`<figure>${pic}${cap ? `<figcaption>${inline(cap)}</figcaption>` : ''}</figure>`);
       }
     } else if (/^(-{3,}|\*{3,})$/.test(line.trim())) { flush(); out.push('<hr>'); }

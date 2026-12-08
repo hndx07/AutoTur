@@ -31,3 +31,6 @@ npm run build && npx wrangler dev
 # panel admin memakai Cloudflare Access: aktifkan di deployment (docs/CLOUDFLARE-ACCESS.md); lokal tidak ada login admin
 ```
 Produksi & checklist rilis: lihat `docs/OPERASIONAL.md`. Iklan AdSense: `docs/ADS.md`.
+
+## Aset statis & cache
+CSS/JS/logo publik dirujuk dengan `?v=<hash isi>` (`worker/assetVersion.ts`, dihasilkan oleh `scripts/asset-version.mjs` saat `npm run build`) dan disajikan `immutable` selama 1 tahun (`web/public/_headers`). Setelah mengubah berkas di `web/public/` (CSS, JS, logo WebP), jalankan `npm run build` dan commit `worker/assetVersion.ts`; `npm run check:release` gagal bila berkas ini usang.

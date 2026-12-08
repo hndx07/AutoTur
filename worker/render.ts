@@ -3,6 +3,8 @@ import type { Env } from './env';
 import type { Category, Settings } from '../shared/types';
 import { CONTACT_EMAIL, esc, fmtDateShort, timeAgo } from '../shared/text';
 import type { Card } from './queries';
+import { ASSET_V } from './assetVersion';
+export { ASSET_V };
 
 export interface Page {
   title: string; desc: string; path: string; body: string; ogImage?: string | null; ogType?: 'website' | 'article'; ld?: unknown[]; noindex?: boolean; status?: number;
@@ -10,7 +12,8 @@ export interface Page {
 }
 export interface Ctx { env: Env; origin: string; settings: Settings; cats: Category[] }
 
-export const MARK = '<img class="mark" src="/logo-mark.png" alt="" width="371" height="320" decoding="async">';
+// Ikon logo: WebP kecil (156×132, ±12 KB) untuk header & placeholder; versi 379×320 hanya untuk slide brand. (Dulu PNG 112 KB di setiap halaman.)
+export const MARK = `<img class="mark" src="/logo-mark-sm.webp?v=${ASSET_V}" alt="" width="156" height="132" decoding="async">`;
 export const ld = (o: unknown) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 /** Warna wordmark (sama dengan gradien footer). Dipakai untuk menghitung warna per huruf di slide brand. */
 const WM_STOPS: [number, number[]][] = [[0, [30, 107, 255]], [.3, [11, 63, 208]], [.56, [43, 78, 224]], [.61, [255, 138, 0]], [1, [255, 176, 74]]];
@@ -21,12 +24,10 @@ export const wmColor = (t: number): string => {
   }
   return '#FFB04A';
 };
-/** Logo header: ikon (logo-mark.png, tanpa tulisan) + nama situs sebagai teks bergradien yang sama dengan footer. Nama dari Pengaturan admin (site_name). */
-export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="${esc(name)} — beranda"><img class="logo-mk" src="/logo-mark.png" alt="" width="371" height="320" decoding="async"><span class="logo-t">${esc(name)}</span></a>`;
+/** Logo header: ikon (logo-mark-sm.webp, tanpa tulisan) + nama situs sebagai teks bergradien yang sama dengan footer. Nama dari Pengaturan admin (site_name). */
+export const logoHtml = (name: string) => `<a class="logo" href="/" aria-label="${esc(name)} — beranda"><img class="logo-mk" src="/logo-mark-sm.webp?v=${ASSET_V}" alt="" width="156" height="132" decoding="async"><span class="logo-t">${esc(name)}</span></a>`;
 // Kredit pengembang di footer (sama dengan Rutusmaps): pil dengan ikon kode + handle.
 const CREDIT = '<a class="credit" href="https://rutusdev.com" target="_blank" rel="noopener" aria-label="Developed by @hndx07 (rutusdev.com)"><span class="credit-dim">Developed by</span><svg class="credit-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="8 6 2 12 8 18"/><polyline points="16 6 22 12 16 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg><span class="credit-handle">@hndx07</span></a>';
-/** Naikkan nilai ini setiap CSS/JS statis berubah: memutus cache browser & cache halaman di edge. */
-export const ASSET_V = '20261208a';
 /** Iklan AdSense aktif hanya bila saklar menyala dan ID penerbit valid. */
 export const adsOn = (s: Settings) => s.ads_enabled === '1' && /^ca-pub-\d{10,20}$/.test(s.ads_client || '');
 /** Slot iklan responsif. Kosong bila iklan nonaktif / ID unit belum diisi. Wadah ber-min-height (CSS .ad) agar tidak menggeser tata letak (CLS). */
@@ -102,7 +103,7 @@ export function brandSlide(name: string, tagline: string, cats: { slug: string; 
   const nL = [...name].length;
   const letters = (t: string, cls: string) => [...t].map(ch => { const i = k++; return `<span class="${cls}" style="--i:${i}">${esc(ch)}</span>`; }).join('');
   return `<article class="hs-slide hs-brand" role="group" aria-roledescription="slide" aria-label="1 dari ${total}" data-title="${esc(name)}"><div class="hs-media hs-bg" aria-hidden="true"></div>
-<div class="hs-brand-in"><div class="bd-art" aria-hidden="true"><i class="bd-ring bd-r1"></i><i class="bd-ring bd-r2"></i><img class="bd-mark" src="/logo-mark.png" alt="" width="371" height="320" fetchpriority="high" decoding="async"></div>
+<div class="hs-brand-in"><div class="bd-art" aria-hidden="true"><i class="bd-ring bd-r1"></i><i class="bd-ring bd-r2"></i><img class="bd-mark" src="/logo-mark.webp?v=${ASSET_V}" alt="" width="379" height="320" fetchpriority="high" decoding="async"></div>
 <p class="bd-word" aria-hidden="true"><span class="bd-w1">${letters(w1, 'bd-l')}</span>${w2 ? `<span class="bd-w2">${letters(w2, 'bd-l')}</span>` : ''}</p>
 <p class="bd-h">Lebih Paham Kendaraan.<br><em>Lebih Cerdas Berkendara.</em></p>
 <p class="bd-p">${esc(tagline || 'Berita, tutorial, teknologi, dan panduan otomotif untuk perjalanan Anda.')}</p>
@@ -113,7 +114,7 @@ export function brandSlide(name: string, tagline: string, cats: { slug: string; 
 /** Satu slide hero (beranda). Gambar penuh dengan keterangan di atas scrim gelap. */
 export function heroSlide(a: Card, i: number, total: number): string {
   const href = `/${esc(a.category_slug)}/${esc(a.slug)}/`;
-  const media = a.cover_key ? img(a.cover_key, a.cover_alt || a.title, { w: a.cover_w, h: a.cover_h, sizes: '100vw', eager: i === 1 }) : `<span class="ph" aria-hidden="true">${MARK}</span>`;
+  const media = a.cover_key ? img(a.cover_key, a.cover_alt || a.title, { w: a.cover_w, h: a.cover_h, sizes: '100vw' }) : `<span class="ph" aria-hidden="true">${MARK}</span>`;
   return `<article class="hs-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} dari ${total}"><a class="hs-media" href="${href}" tabindex="-1" aria-hidden="true">${media}</a>
 <div class="hs-cap"><div class="wrap"><span class="tag-cat">${esc(a.category_name)}</span><h2 class="hs-title"><a href="${href}">${esc(a.title)}</a></h2><p class="hs-ex">${esc(a.excerpt)}</p>
 <p class="meta"><time datetime="${esc(a.published_at)}">${fmtDateShort(a.published_at)}</time><span>${a.minutes} mnt baca</span></p></div></div></article>`;

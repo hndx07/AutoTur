@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { resetSiteMemo } from './queries';
 
 export const json = (d: unknown, s = 200, h: Record<string, string> = {}) =>
   new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...h } });
@@ -64,6 +65,7 @@ export async function log(env: Env, actorId: string | null, action: string, enti
 
 // ---------- Versi konten & cache ----------
 export async function bumpContent(env: Env, ctx?: ExecutionContext) {
+  resetSiteMemo();
   await env.DB.prepare("INSERT INTO site_settings (key, value, updated_at) VALUES ('content_version', '1', ?) ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT), updated_at = excluded.updated_at").bind(nowIso()).run();
   // Opsional: purge cache edge Cloudflare (bila token & zone diisi). Gagal tidak membatalkan penyimpanan.
   if (env.CF_API_TOKEN && env.CF_ZONE_ID) {

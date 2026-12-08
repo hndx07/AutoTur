@@ -26,7 +26,7 @@
   var stage = mk('div', 'hs-stage');
   root.insertBefore(stage, track); stage.appendChild(track);
   [].forEach.call(track.querySelectorAll('a,img'), function (el) { el.draggable = false; });
-  slides.forEach(function (s, i) { s.style.zIndex = String(i + 1); s.setAttribute('inert', ''); cache.push({}); });
+  slides.forEach(function (s, i) { s.style.zIndex = String(i + 1); s.setAttribute('inert', ''); cache.push({}); if (i) s.classList.add('hs-cold'); });
   track.setAttribute('aria-live', 'off');
   stage.classList.add('is-light');
 
@@ -37,7 +37,7 @@
   segs.forEach(function (b) { segBox.appendChild(b); });
   var cnt = mk('span', 'hs-cnt', '<b></b><span>/' + pad(n - 1) + '</span>'); cnt.setAttribute('aria-hidden', 'true');
   var pp = btn('Jeda otomatis geser', PAUSE, function () {
-    hold.user = !hold.user; pp.innerHTML = hold.user ? PLAY : PAUSE; pp.setAttribute('aria-label', hold.user ? 'Putar otomatis geser' : 'Jeda otomatis geser');
+    hold.user = !hold.user; kick(); pp.innerHTML = hold.user ? PLAY : PAUSE; pp.setAttribute('aria-label', hold.user ? 'Putar otomatis geser' : 'Jeda otomatis geser');
   }, 'hs-pp');
   var prev = btn('Sebelumnya', PREV, function () { step(-1, true); }, 'hs-prev');
   var nextB = btn('Berikutnya', NEXT, function () { step(1, true); }, 'hs-nextb');
@@ -78,6 +78,7 @@
   function setActive(a, user) {
     if (a === cur) return;
     var first = cur === -1; cur = a; elapsed = 0;
+    warm(a); if (!first) { warm(a + 1); warm(a - 1); if (user) warmAll(); }
     slides.forEach(function (s, i) {
       s.classList.toggle('is-active', i === a);
       if (i === a) s.removeAttribute('inert'); else s.setAttribute('inert', '');
@@ -100,7 +101,7 @@
       if (!t0) t0 = now;
       var t = Math.min(1, (now - t0) / ms);
       pos = from + (target - from) * ease(t); render();
-      if (t < 1) anim = requestAnimationFrame(frame); else { anim = 0; pos = mod(target); render(); }
+      if (t < 1) anim = requestAnimationFrame(frame); else { anim = 0; pos = mod(target); render(); kick(); }
     }
     anim = requestAnimationFrame(frame);
   }
@@ -121,31 +122,37 @@
     d.dx = e.clientX - d.x; d.dy = e.clientY - d.y;
   });
   function release(e) {
-    var d = drag; if (!d || (e && e.pointerId !== d.id)) return; drag = null;
+    var d = drag; if (!d || (e && e.pointerId !== d.id)) return; drag = null; kick();
     if (e && e.type === 'pointerup' && Math.abs(d.dx) > 40 && Math.abs(d.dx) > Math.abs(d.dy) * 1.2) { lastDrag = Date.now(); step(d.dx < 0 ? 1 : -1, true); }
   }
   stage.addEventListener('pointerup', release); stage.addEventListener('pointercancel', release);
   stage.addEventListener('click', function (e) { if (Date.now() - lastDrag < 80) { e.preventDefault(); e.stopPropagation(); } }, true);
 
-  /* ---------- Autoplay ---------- */
+  /* ---------- Autoplay ----------
+     Loop rAF hanya hidup saat autoplay benar-benar berjalan. Saat animasi/geser/jeda/tab tersembunyi/hero di luar layar, loop berhenti total (hemat CPU & baterai di HP)
+     dan dibangunkan lagi oleh kick() ketika kondisi penahan hilang. */
   var paused = function () { return hold.hover || hold.focus || hold.hide || hold.off || hold.drag || hold.user; };
+  var ticking = false;
+  function kick() { if (reduce || ticking) return; ticking = true; lastT = 0; requestAnimationFrame(tick); }
   function tick(now) {
-    requestAnimationFrame(tick);
+    ticking = false;
+    if (!lastT) lastT = now;
     var dt = now - lastT; lastT = now; if (dt > 100 || dt < 0) dt = 16;
-    if (anim || drag || paused()) return;
+    if (anim || drag || paused()) { lastT = 0; return; }
     elapsed += dt;
     var life = slides[cur].classList.contains('hs-brand') ? HOLD_BRAND : HOLD, p = Math.min(1, elapsed / life);
     segs[cur].style.setProperty('--pg', p.toFixed(4));
     if (p >= 1) step(1, false);
+    ticking = true; requestAnimationFrame(tick);
   }
   if (!reduce) {
     root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') hold.hover = true; });
-    root.addEventListener('pointerleave', function () { hold.hover = false; });
+    root.addEventListener('pointerleave', function () { hold.hover = false; kick(); });
     root.addEventListener('focusin', function (e) { var ok = false; try { ok = e.target.matches(':focus-visible'); } catch (_) { } hold.focus = ok; });
-    root.addEventListener('focusout', function () { hold.focus = false; });
-    document.addEventListener('visibilitychange', function () { hold.hide = document.hidden; });
-    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { hold.off = !en[en.length - 1].isIntersecting; }, { threshold: 0.25 }).observe(root);
-    requestAnimationFrame(function (t) { lastT = t; requestAnimationFrame(tick); });
+    root.addEventListener('focusout', function () { hold.focus = false; kick(); });
+    document.addEventListener('visibilitychange', function () { hold.hide = document.hidden; kick(); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { hold.off = !en[en.length - 1].isIntersecting; kick(); }, { threshold: 0.25 }).observe(root);
+    kick();
   } else { pp.hidden = true; }
 
   /* ---------- Keyboard, ukuran, gambar ---------- */
@@ -161,9 +168,17 @@
   window.addEventListener('load', measure);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
 
-  // Muat semua gambar hero lebih dulu agar slide berikutnya tak pernah kosong saat masuk
-  var eager = function () { [].forEach.call(track.querySelectorAll('img[loading=lazy]'), function (im) { im.loading = 'eager'; }); };
-  if ('requestIdleCallback' in window) requestIdleCallback(eager, { timeout: 1200 }); else setTimeout(eager, 400);
+  // Gambar slide dimuat BERTAHAP: slide berikutnya (dan sebelumnya) hangat saat slide aktif berganti; interaksi pengguna (nomor/panah/geser) memuat sisanya.
+  // Dulu semua gambar hero dipaksa eager serentak saat idle → bersaing dengan CSS/font/gambar konten di jaringan HP.
+  var warmed = {};
+  function warm(i) {
+    i = mod(i); if (warmed[i]) return; warmed[i] = 1;
+    slides[i].classList.remove('hs-cold');
+    [].forEach.call(slides[i].querySelectorAll('img[loading=lazy]'), function (im) { im.loading = 'eager'; });
+  }
+  function warmAll() { for (var i = 0; i < n; i++) warm(i); }
+  var idle = function (fn) { if ('requestIdleCallback' in window) requestIdleCallback(fn, { timeout: 1500 }); else setTimeout(fn, 600); };
+  idle(function () { warm(1); });
 
   setActive(0, false);
   measure();

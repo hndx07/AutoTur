@@ -78,7 +78,7 @@ export async function mediaUpload(env: Env, req: Request, url: URL, me: { id: st
   const o = await optimize(env, buf, t, false);
   if (o && o.buf.length < buf.length) { data = o.buf; t = o.t; }
   const id = uuid(), key = `uploads/${uuid()}.${t.ext}`;
-  await env.MEDIA.put(key, data as unknown as ArrayBuffer, { httpMetadata: { contentType: t.mime, cacheControl: 'public, max-age=2592000' } });
+  await env.MEDIA.put(key, data as unknown as ArrayBuffer, { httpMetadata: { contentType: t.mime, cacheControl: 'public, max-age=31536000, immutable' } });
   const alt = clean(url.searchParams.get('alt'), 200);
   try {
     await env.DB.prepare('INSERT INTO media (id, object_key, mime_type, size_bytes, width, height, alt_text, caption, is_public, created_at) VALUES (?,?,?,?,?,?,?,?,1,?)')
@@ -149,7 +149,7 @@ export async function mediaOptimize(env: Env, me: { id: string }, url: URL, ctx:
     const o = await optimize(env, buf, t, true);
     if (!o || o.buf.length > buf.length * 0.85) { skipped++; continue; } // hemat < 15% → biarkan
     const key = `uploads/${uuid()}.webp`;
-    await env.MEDIA.put(key, o.buf, { httpMetadata: { contentType: 'image/webp', cacheControl: 'public, max-age=2592000' } });
+    await env.MEDIA.put(key, o.buf, { httpMetadata: { contentType: 'image/webp', cacheControl: 'public, max-age=31536000, immutable' } });
     try {
       await env.DB.batch([
         env.DB.prepare('UPDATE media SET object_key = ?, mime_type = ?, size_bytes = ?, width = ?, height = ? WHERE id = ?').bind(key, 'image/webp', o.buf.length, o.t.w, o.t.h, m.id),
@@ -204,7 +204,7 @@ export async function serveMedia(req: Request, env: Env, ctx: ExecutionContext, 
   const row = await env.DB.prepare('SELECT is_public, width, mime_type FROM media WHERE object_key = ?').bind(key).first<{ is_public: number; width: number | null; mime_type: string }>();
   if (!row || !row.is_public) return new Response('Not found', { status: 404 });
   const src = await env.MEDIA.get(key); if (!src) return new Response('Not found', { status: 404 });
-  const hdr = (type: string) => ({ 'Content-Type': type, 'Cache-Control': 'public, max-age=2592000', Vary: 'Accept', 'X-Content-Type-Options': 'nosniff' });
+  const hdr = (type: string) => ({ 'Content-Type': type, 'Cache-Control': 'public, max-age=31536000, immutable', Vary: 'Accept', 'X-Content-Type-Options': 'nosniff' });
   const transform = wanted && !(row.mime_type === 'image/webp' && row.width && w >= row.width); // asli sudah WebP & tidak lebih lebar dari w → sajikan apa adanya
   if (transform) {
     try {

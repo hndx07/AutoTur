@@ -17,12 +17,28 @@ export const NOT_HISTORY = "c.slug <> 'sejarah'";
 const toCard = (r: any): Card => ({ ...r, excerpt: r.excerpt || excerptOf(r.snippet || '', 160), minutes: Math.max(1, Math.round(r.len / 6.5 / 200)) });
 const now = () => new Date().toISOString();
 
-export async function loadSettings(env: Env): Promise<Settings> {
-  const r = await env.DB.prepare('SELECT key, value FROM site_settings').all<{ key: string; value: string }>();
-  const s: Settings = {}; for (const x of r.results) s[x.key] = x.value; return s;
+// Pengaturan & kategori dibaca di SETIAP permintaan (juga saat halaman sudah ada di cache edge, karena content_version ada di pengaturan).
+// Memo singkat per isolate menghapus 1–2 round-trip D1 per kunjungan; admin menyimpan → resetSiteMemo() (isolate yang sama) atau kedaluwarsa dalam ≤ MEMO_TTL.
+const MEMO_TTL = 15_000;
+let memoSettings: { t: number; v: Promise<Settings> } | null = null, memoCats: { t: number; v: Promise<Category[]> } | null = null;
+export function resetSiteMemo() { memoSettings = null; memoCats = null; }
+const fresh = <T,>(m: { t: number; v: Promise<T> } | null): m is { t: number; v: Promise<T> } => !!m && Date.now() - m.t < MEMO_TTL;
+
+export function loadSettings(env: Env): Promise<Settings> {
+  if (fresh(memoSettings)) return memoSettings.v;
+  const v = env.DB.prepare('SELECT key, value FROM site_settings').all<{ key: string; value: string }>().then(r => {
+    const s: Settings = {}; for (const x of r.results) s[x.key] = x.value; return s;
+  });
+  memoSettings = { t: Date.now(), v };
+  v.catch(() => { if (memoSettings?.v === v) memoSettings = null; }); // galat tidak boleh "menempel"
+  return v;
 }
-export async function loadCategories(env: Env): Promise<Category[]> {
-  return (await env.DB.prepare('SELECT * FROM categories ORDER BY sort_order, name').all<Category>()).results;
+export function loadCategories(env: Env): Promise<Category[]> {
+  if (fresh(memoCats)) return memoCats.v;
+  const v = env.DB.prepare('SELECT * FROM categories ORDER BY sort_order, name').all<Category>().then(r => r.results);
+  memoCats = { t: Date.now(), v };
+  v.catch(() => { if (memoCats?.v === v) memoCats = null; });
+  return v;
 }
 
 export async function listLive(env: Env, o: { limit: number; offset?: number; categoryId?: string; tagId?: string; exclude?: string[]; categorySlugs?: string[] }): Promise<Card[]> {

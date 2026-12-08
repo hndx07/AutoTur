@@ -1,6 +1,7 @@
 // Gerbang rilis sederhana (dijalankan oleh `npm run deploy` dan CI). Gagal = ada hal yang melanggar rencana implementasi.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 const fails = [], walk = (d, out = []) => { for (const f of readdirSync(d)) { const p = join(d, f); if (f === 'node_modules' || f === 'dist') continue; statSync(p).isDirectory() ? walk(p, out) : out.push(p); } return out; };
 const src = [...walk('worker'), ...walk('web/src'), ...walk('shared')].filter(f => /\.(ts|tsx)$/.test(f));
@@ -23,6 +24,9 @@ for (const f of src) if (/better-auth|kysely|sign-in\/email/i.test(readFileSync(
 // Semua rute /api/admin harus lewat requireAdmin.
 if (!/requireAdmin\(req, env\)[\s\S]*unauthorized/.test(readFileSync('worker/admin.ts', 'utf8'))) fails.push('admin.ts: guard session tidak ditemukan');
 if (!existsSync('web/ruang-editor/index.html')) fails.push('web/ruang-editor/index.html hilang');
+
+// Versi aset (hash isi) harus mutakhir: aset statis di-cache 1 tahun (immutable) dan hanya diperbarui lewat ?v=<hash>.
+if (spawnSync(process.execPath, ['scripts/asset-version.mjs', '--check'], { stdio: 'inherit' }).status !== 0) fails.push('worker/assetVersion.ts usang (jalankan npm run build)');
 
 if (fails.length) { console.error('✗ check-release gagal:\n - ' + fails.join('\n - ')); process.exit(1); }
 console.log('✓ check-release lulus');
