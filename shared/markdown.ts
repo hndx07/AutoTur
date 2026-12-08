@@ -25,6 +25,7 @@ function inline(t: string): string {
 
 export interface Heading { level: 2 | 3; text: string; id: string }
 
+/** imgAlt: alt text mentah (belum di-escape) dari Pustaka Media; di-escape di sini. */
 export function renderMarkdown(src: string, opts: { imgAlt?: (key: string) => string | undefined } = {}): { html: string; headings: Heading[] } {
   const out: string[] = [], headings: Heading[] = [], used = new Set<string>();
   interface Item { t: string; sub: string[]; subTag: 'ul' | 'ol' }
@@ -71,7 +72,7 @@ export function renderMarkdown(src: string, opts: { imgAlt?: (key: string) => st
       flush();
       const src2 = safeImg(img[2]);
       if (src2) {
-        const key = src2.slice(7), alt = img[1] || opts.imgAlt?.(key) || '', cap = img[3] || '';
+        const key = src2.slice(7), fromLib = opts.imgAlt?.(key), alt = img[1] || (fromLib ? esc(fromLib) : '') || img[3] || '', cap = img[3] || '';
         const w = [320, 640, 960, 1280];
         const pic = /\.gif$/i.test(src2) ? `<img src="${src2}" alt="${alt}" loading="lazy">`
           : `<img src="${src2}?w=960" srcset="${w.map(x => `${src2}?w=${x} ${x}w`).join(', ')}" sizes="(min-width:900px) 760px, 100vw" alt="${alt}" loading="lazy" decoding="async">`;

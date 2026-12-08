@@ -18,6 +18,9 @@ const archivePages = (total: number) => 1 + Math.max(0, Math.ceil((total - HOME_
 const pageNo = (u: URL) => { const n = Math.floor(Number(u.searchParams.get('page'))); return n >= 1 ? Math.min(n, 10000) : 1; };
 const withPage = (base: string, p: number) => (p > 1 ? `${base}?page=${p}` : base);
 const SAFETY = 'Pekerjaan pada kendaraan berisiko: mesin panas, bahan bakar, aki, dan komponen bergerak dapat menyebabkan cedera. Pastikan kendaraan terparkir aman dan mesin mati, gunakan perlengkapan pelindung, dan serahkan pekerjaan yang di luar kemampuan Anda kepada bengkel resmi atau mekanik berpengalaman.';
+// Judul & deskripsi beranda: selalu deskriptif (tidak bergantung pada tagline yang bisa kosong/berupa slogan).
+const HOME_TITLE = 'Berita, Tutorial, dan Panduan Otomotif Indonesia';
+const HOME_DESC = 'Portal pengetahuan dan berita otomotif berbahasa Indonesia: berita terbaru, tutorial perawatan, teknologi, review, harga, dan panduan kendaraan.';
 const PRICE_NOTE = 'Harga dapat berubah sewaktu-waktu dan berbeda antarwilayah. Periksa tanggal pembaruan artikel dan konfirmasi ke dealer atau penjual resmi sebelum membeli.';
 
 const orgLd = (c: Ctx) => {
@@ -52,7 +55,7 @@ async function home(c: Ctx, url: URL): Promise<Page> {
   const page = pageNo(url), s = c.settings, name = s.site_name || 'Ototechpedia';
   if (page > 1) {
     const [list, total] = await Promise.all([listLive(c.env, { limit: PER, offset: archiveOffset(page) }), countLive(c.env)]);
-    return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || '', path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page < archivePages(total) ? `/?page=${page + 1}` : undefined,
+    return { title: `Artikel terbaru — halaman ${page} | ${name}`, desc: s.description || HOME_DESC, path: '/', canonical: `${c.origin}/?page=${page}`, prev: withPage('/', page - 1), next: page < archivePages(total) ? `/?page=${page + 1}` : undefined,
       body: `<div class="wrap sect"><h1 class="h-sec">Terbaru di ${esc(name)}</h1><div class="grid">${list.map(a => card(a)).join('')}</div>${pager('/', page, total - HOME_N + PER, PER)}</div>` };
   }
   const HERO_N = 5; // jumlah slide artikel di hero (di luar slide brand)
@@ -77,7 +80,7 @@ ${latest.length ? adSlot(s, 'ads_slot_home') : ''}
 ${evergreen.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">Panduan perawatan &amp; pengetahuan dasar</h2><p class="sub">Artikel evergreen yang tetap berguna kapan pun Anda membacanya.</p><div class="grid g3">${evergreen.map(a => card(a)).join('')}</div></div></section>` : ''}
 ${histMeta ? `<section class="hist hist-home" id="sejarah" aria-labelledby="sejarah-h"><div class="wrap hist-top"><div class="hist-intro"><span class="eyebrow">Sejarah</span><h2 id="sejarah-h">${esc(histMeta.title)}</h2><p>${esc(histMeta.intro)}</p><a class="btn" href="/${HISTORY_SLUG}/">Lihat linimasa lengkap<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div></div>${histList.length ? `<div class="wrap hist-cards"><div class="hsl" aria-roledescription="carousel" aria-label="Artikel sejarah terpopuler"><div class="hsl-track" tabindex="0">${histList.map(a => `<div class="hsl-item">${card(a)}</div>`).join('')}</div></div></div>` : ''}</section>` : ''}
 <script src="/history-slider.js?v=${ASSET_V}" defer></script>`;
-  return { title: `${name} — ${s.tagline || ''}`.replace(/ — $/, ''), desc: s.description || '', path: '/', body, ogImage: slides[0]?.cover_key || null,
+  return { title: `${name} — ${HOME_TITLE}`, desc: s.description || HOME_DESC, path: '/', body, ogImage: slides[0]?.cover_key || null,
     ld: [{ '@context': 'https://schema.org', '@graph': [orgLd(c), { '@type': 'WebSite', '@id': `${c.origin}/#website`, url: c.origin + '/', name, inLanguage: 'id-ID', publisher: { '@id': `${c.origin}/#organization` },
       potentialAction: { '@type': 'SearchAction', target: { '@type': 'EntryPoint', urlTemplate: `${c.origin}/cari/?q={search_term_string}` }, 'query-input': 'required name=search_term_string' } }] }] };
 }
@@ -103,9 +106,18 @@ function injectAd(html: string, ad: string): string {
   const second = html.indexOf('<h2', first + 3); if (second < 0) return html;
   return html.slice(0, second) + ad + html.slice(second);
 }
-function articlePage(c: Ctx, a: Full, rel: Card[], preview = false): Page {
+/** Alt text dari Pustaka Media untuk gambar di isi artikel yang ditulis tanpa alt (![](/media/…)). */
+async function mediaAlts(env: Env, content: string): Promise<Map<string, string>> {
+  const keys = [...new Set([...content.matchAll(/\/media\/(uploads\/[0-9a-f-]{36}\.(?:png|jpg|webp|gif))/g)].map(m => m[1]))].slice(0, 50);
+  if (!keys.length) return new Map();
+  try {
+    const r = await env.DB.prepare(`SELECT object_key, alt_text FROM media WHERE object_key IN (${keys.map(() => '?').join(',')})`).bind(...keys).all<{ object_key: string; alt_text: string | null }>();
+    return new Map(r.results.filter(x => x.alt_text).map(x => [x.object_key, x.alt_text as string]));
+  } catch (e) { console.error('mediaAlts', e); return new Map(); }
+}
+function articlePage(c: Ctx, a: Full, rel: Card[], preview = false, alts: Map<string, string> = new Map()): Page {
   const name = c.settings.site_name || 'Ototechpedia', path = `/${a.category_slug}/${a.slug}/`, url = c.origin + path;
-  const { html, headings } = renderMarkdown(a.content);
+  const { html, headings } = renderMarkdown(a.content, { imgAlt: k => alts.get(k) });
   const h2 = headings.filter(h => h.level === 2);
   const desc = a.seo_description || a.excerpt || excerptOf(a.content, 155);
   const author = a.author_name || c.settings.editor_name || name;
@@ -134,7 +146,7 @@ ${rel.length ? `<section class="band"><div class="wrap sect"><h2 class="h-sec">B
 export async function previewPage(env: Env, req: Request, id: string): Promise<Response> {
   const c = await ctxOf(env, req), a = await articleById(env, id);
   if (!a) return notFound(c);
-  const res = layout(c, articlePage(c, a, [], true));
+  const res = layout(c, articlePage(c, a, [], true, await mediaAlts(env, a.content)));
   const h = new Headers(res.headers); h.set('Cache-Control', 'no-store'); h.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   return new Response(res.body, { status: 200, headers: h });
 }
@@ -204,7 +216,7 @@ async function route(c: Ctx, req: Request, url: URL, path: string): Promise<Resp
   if (seg.length === 1) { const cat = c.cats.find(x => x.slug === seg[0]); if (cat) return L(await category(c, cat, url)); }
   if (seg.length === 2 && SLUG_RE.test(seg[0]) && SLUG_RE.test(seg[1])) {
     const a = await articleLive(c.env, seg[0], seg[1]);
-    if (a) return L(articlePage(c, a, await related(c.env, a)));
+    if (a) { const [rel, alts] = await Promise.all([related(c.env, a), mediaAlts(c.env, a.content)]); return L(articlePage(c, a, rel, false, alts)); }
   }
   const r = await redirectFor(c.env, path);
   if (r) { const loc = /^https?:\/\//.test(r.target_url) ? r.target_url : r.target_url; return new Response(null, { status: r.status_code, headers: { Location: loc, 'Cache-Control': 'public, max-age=3600' } }); }
